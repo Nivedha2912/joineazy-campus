@@ -1,0 +1,44 @@
+
+services:
+  backend:
+    build: ./backend
+    container_name: joineazy-backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: database
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: joineazy-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+  database:
+    image: postgres:16-alpine
+    container_name: joineazy-database
+    restart: always
+    environment:
+      POSTGRES_DB: joineazy_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema-only.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d joineazy_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
