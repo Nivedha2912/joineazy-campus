@@ -1,319 +1,249 @@
-\# JoinEazy Campus
+# 🎓 JoinEazy Campus
+### Student, Group & Assignment Management System
 
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=700&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration" alt="Typing SVG" />
+</p>
 
+<p align="center">
+  A web-based platform for managing students, groups, assignments, and submissions in one place.
+</p>
 
-A web-based campus assignment management system that helps students manage groups, access assignments, and confirm submissions. Administrators can manage assignments and monitor student and group progress.
+<p align="center">
+  <img src="https://img.shields.io/badge/React-Frontend-blue?logo=react" />
+  <img src="https://img.shields.io/badge/Node.js-Backend-green?logo=node.js" />
+  <img src="https://img.shields.io/badge/Express.js-Framework-black?logo=express" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql" />
+</p>
 
+---
 
+## 🌐 Live Application
 
-\## Features
+| Resource | Link |
+|---|---|
+| 🚀 Live Application | [Open JoinEazy Campus](https://joineazy-frontend-iota.vercel.app/) |
+| 💻 GitHub Repository | [View Source Code](https://github.com/Nivedha2912/joineazy-campus) |
 
+---
 
+## ✨ Features
 
-\### Student
+### 👨‍🎓 Student Features
 
-\- Register and log in securely.
+- Secure student registration and login.
+- Create groups and add members using student email or ID.
+- Rename or delete groups created by you.
+- View assignments allocated to your group.
+- Access assignment documents through OneDrive links.
+- Confirm assignment submissions using a two-step confirmation process.
+- View personal dashboard and track assignment progress.
 
-\- Create groups and add members.
+### 🛡️ Administrator Features
 
-\- Rename or delete groups created by you.
+- Secure administrator login.
+- Create, view, and update assignments.
+- Allocate assignments to groups.
+- View registered students and groups.
+- Monitor group-wise assignment progress.
+- View student submission confirmation records.
+- Track assignment and submission activity through the admin dashboard.
 
-\- View assigned tasks.
+---
 
-\- Access assignment files through OneDrive links.
+## 🧰 Technology Stack
 
-\- Confirm assignment submissions.
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, Vite, Tailwind CSS, Axios |
+| Backend | Node.js, Express.js |
+| Authentication | JWT, bcryptjs |
+| Database | PostgreSQL |
+| Containerization | Docker, Docker Compose |
+| Deployment | Vercel, Render, Neon PostgreSQL |
 
-\- View personal dashboard and progress.
+---
 
+## 🏗️ Application Architecture
 
-
-\### Administrator
-
-\- Log in through the admin account.
-
-\- Create and update assignments.
-
-\- Allocate assignments to groups.
-
-\- View registered students and groups.
-
-\- Monitor group-wise assignment progress.
-
-\- View submission confirmation records.
-
-
-
-\## Technology Stack
-
-
-
-\*\*Frontend\*\*
-
-\- React
-
-\- Vite
-
-\- Tailwind CSS
-
-\- Axios
-
-
-
-\*\*Backend\*\*
-
-\- Node.js
-
-\- Express.js
-
-\- JWT authentication
-
-\- bcryptjs
-
-
-
-\*\*Database and Deployment\*\*
-
-\- PostgreSQL
-
-\- Docker
-
-\- Docker Compose
-
-
-
-\## Project Structure
-
-
+The application follows a client-server architecture.
 
 ```text
-
-joineazy-campus/
-
-├── backend/
-
-│   ├── config/
-
-│   ├── controllers/
-
-│   ├── middleware/
-
-│   ├── routes/
-
-│   ├── .env.example
-
-│   ├── Dockerfile
-
-│   └── server.js
-
-├── database/
-
-│   └── schema-only.sql
-
-├── frontend/
-
-│   ├── src/
-
-│   │   ├── components/
-
-│   │   ├── context/
-
-│   │   ├── pages/
-
-│   │   └── services/
-
-│   └── Dockerfile
-
-├── .env.example
-
-├── docker-compose.yml
-
-└── README.md
-
+          STUDENT / ADMIN
+                 |
+                 ▼
+          React Frontend
+          (Vite + Tailwind)
+                 |
+                 ▼
+          Express REST API
+          (Node.js + JWT)
+                 |
+                 ▼
+          PostgreSQL Database
 ```
 
+### Architecture Overview
 
+- **Frontend:** React provides separate interfaces for students and administrators.
+- **Backend:** Node.js and Express handle API requests, authentication, and application logic.
+- **Database:** PostgreSQL stores student, group, assignment, and submission information.
+- **Authentication:** JWT authentication protects routes and supports role-based access.
 
-\## Run Locally Using Docker
+---
 
+## 📁 Project Structure
 
+```text
+joineazy-campus/
+│
+├── backend/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── routes/
+│   ├── .env.example
+│   ├── Dockerfile
+│   └── server.js
+│
+├── database/
+│   └── schema-only.sql
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── services/
+│   └── Dockerfile
+│
+├── .env.example
+├── docker-compose.yml
+└── README.md
+```
 
-\### Prerequisites
+---
 
-\- Docker Desktop
+## 🚀 Run Locally Using Docker
 
-\- Git
+### Prerequisites
 
+- Git
+- Docker Desktop
 
-
-\### 1. Clone the repository
-
-
+### 1. Clone the Repository
 
 ```bash
-
-git clone YOUR\_GITHUB\_REPOSITORY\_URL
+git clone https://github.com/Nivedha2912/joineazy-campus.git
 
 cd joineazy-campus
-
 ```
 
-
-
-\### 2. Configure environment variables
-
-
+### 2. Configure Environment Variables
 
 Create a root `.env` file:
 
-
-
 ```env
-
-POSTGRES\_PASSWORD=your\_database\_password
-
+POSTGRES_PASSWORD=your_database_password
 ```
 
-
-
-Create `backend/.env`:
-
-
+Create a `backend/.env` file:
 
 ```env
-
 PORT=5000
-
-DB\_HOST=database
-
-DB\_USER=postgres
-
-DB\_PASSWORD=your\_database\_password
-
-DB\_NAME=joineazy\_db
-
-DB\_PORT=5432
-
-JWT\_SECRET=your\_long\_random\_secret
-
+DB_HOST=database
+DB_USER=postgres
+DB_PASSWORD=your_database_password
+DB_NAME=joineazy_db
+DB_PORT=5432
+JWT_SECRET=your_long_random_secret
 ```
 
+Use the same database password in both files.
 
+**Important:** Never commit `.env` files or expose database credentials and JWT secrets in your repository.
 
-Use the same database password in both files. Do not commit either `.env` file.
-
-
-
-\### 3. Start the application
-
-
+### 3. Build and Start the Application
 
 ```bash
-
 docker compose up --build -d
-
 ```
 
+### 4. Access the Application
 
+| Service | Local URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:5000 |
+| PostgreSQL | localhost:5433 |
 
-\### 4. Access the application
-
-
-
-\- Frontend: http://localhost:5173
-
-\- Backend API: http://localhost:5000
-
-\- PostgreSQL: localhost:5433
-
-
-
-\### 5. Stop the application
-
-
+### 5. Stop the Application
 
 ```bash
-
 docker compose down
-
 ```
 
-
-
-To stop the application and remove its database volume as well:
-
-
+To stop the application and remove its database volume:
 
 ```bash
-
 docker compose down -v
-
 ```
 
+⚠️ **Warning:** The `-v` option permanently removes the stored database volume and its data.
 
+---
 
-\*\*Warning:\*\* The `-v` option deletes the stored database data.
+## 🔌 API Endpoints
 
+The backend provides REST API endpoints for authentication, group management, assignments, submissions, and dashboards.
 
-
-\## API Endpoints
-
-
-
-| Method | Endpoint | Purpose |
-
+| Method | Endpoint | Description |
 |---|---|---|
-
-| POST | `/api/auth/register` | Student registration |
-
-| POST | `/api/auth/login` | User login |
-
+| POST | `/api/auth/register` | Register a student |
+| POST | `/api/auth/login` | Authenticate a user |
 | GET | `/api/groups` | Retrieve groups |
-
 | POST | `/api/groups` | Create a group |
-
 | GET | `/api/groups/:groupId` | Retrieve group details |
-
 | POST | `/api/groups/:groupId/members` | Add group members |
-
 | PATCH | `/api/groups/:groupId` | Rename a group |
-
 | DELETE | `/api/groups/:groupId` | Delete a group |
-
 | GET | `/api/assignments` | Retrieve assignments |
-
-| POST | `/api/assignments` | Create an assignment (admin) |
-
-| PUT | `/api/assignments/:assignmentId` | Update an assignment (admin) |
-
+| POST | `/api/assignments` | Create an assignment (Admin) |
+| PUT | `/api/assignments/:assignmentId` | Update an assignment (Admin) |
 | POST | `/api/submissions/:assignmentId/confirm` | Confirm submission |
-
-| GET | `/api/submissions/records` | View submission records (admin) |
-
+| GET | `/api/submissions/records` | View submission records (Admin) |
 | GET | `/api/dashboard/student` | Student dashboard |
-
 | GET | `/api/dashboard/admin` | Admin dashboard |
+| GET | `/api/dashboard/group-progress` | Group progress (Admin) |
 
-| GET | `/api/dashboard/group-progress` | Group progress (admin) |
+---
 
+## 🔐 Security
 
+- Passwords are hashed using bcryptjs.
+- JWT is used for authentication.
+- Protected routes enforce authentication and role-based permissions.
+- Environment variables are used for sensitive configuration.
+- Database credentials and secrets are excluded from version control.
 
-\## Security
+---
 
+## 🎯 Project Objective
 
+JoinEazy Campus aims to make academic assignment management more organized and transparent by bringing group collaboration, assignment distribution, and submission tracking into one platform.
 
-\- Passwords are hashed using bcryptjs.
+The platform provides a centralized environment where students can collaborate and administrators can efficiently manage academic assignments and monitor submission progress.
 
-\- JWT is used for authentication.
+---
 
-\- Protected routes enforce user roles and permissions.
+## 👩‍💻 Developed By
 
-\- Environment files and sensitive database data are excluded from version control.
+**Nivedha B.**
 
+[![GitHub](https://img.shields.io/badge/GitHub-Nivedha2912-black?logo=github)](https://github.com/Nivedha2912)
 
+---
 
-\## Internship Assignment
-
-
-
-This project was developed as part of the JoinEazy Campus internship selection process.
+<p align="center">
+  <b>JoinEazy Campus — Simplifying Campus Collaboration.</b>
+</p>
