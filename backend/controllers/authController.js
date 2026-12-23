@@ -20,9 +20,12 @@ const register = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingUser = await pool.query(
-      "SELECT id FROM users WHERE email = $1 OR student_id = $2",
-      [email, student_id]
+      `SELECT id FROM users
+       WHERE LOWER(TRIM(email)) = $1 OR student_id = $2`,
+      [normalizedEmail, student_id]
     );
 
     if (existingUser.rows.length > 0) {
@@ -34,25 +37,29 @@ const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-      `INSERT INTO users (name, email, student_id, password_hash, role)
+      `INSERT INTO users
+       (name, email, student_id, password_hash, role)
        VALUES ($1, $2, $3, $4, 'student')
        RETURNING id, name, email, student_id, role`,
-      [name, email, student_id, passwordHash]
+      [name, normalizedEmail, student_id, passwordHash]
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Registration successful",
       user: result.rows[0],
     });
+
   } catch (error) {
     console.error("Registration error:", error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Registration failed",
     });
   }
 };
 
-// Student and admin login
+
+// Student and Admin Login
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -63,9 +70,13 @@ const login = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Find user by normalized email
     const result = await pool.query(
-      "SELECT * FROM users WHERE email = $1",
-      [email]
+      `SELECT * FROM users
+       WHERE LOWER(TRIM(email)) = $1`,
+      [normalizedEmail]
     );
 
     if (result.rows.length === 0) {
@@ -76,6 +87,7 @@ const login = async (req, res) => {
 
     const user = result.rows[0];
 
+    // Verify password
     const isPasswordValid = await bcrypt.compare(
       password,
       user.password_hash
@@ -87,16 +99,28 @@ const login = async (req, res) => {
       });
     }
 
+    // Check JWT configuration
+    if (!process.env.JWT_SECRET) {
+      console.error("JWT_SECRET is missing");
+
+      return res.status(500).json({
+        message: "Server authentication configuration error",
+      });
+    }
+
+    // Generate JWT token
     const token = jwt.sign(
       {
         id: user.id,
         role: user.role,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1d" }
+      {
+        expiresIn: "1d",
+      }
     );
 
-    res.json({
+    return res.status(200).json({
       message: "Login successful",
       token,
       user: {
@@ -107,12 +131,18 @@ const login = async (req, res) => {
         role: user.role,
       },
     });
+
   } catch (error) {
     console.error("Login error:", error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Login failed",
     });
   }
 };
 
-module.exports = { register, login };
+module.exports = {
+  register,
+  login,
+};
+
