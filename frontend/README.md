@@ -2,20 +2,14 @@
 
 ### Student, Group & Assignment Management System
 
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=700&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration" alt="Typing SVG" />
-</p>
+![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=800&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration)
 
-<p align="center">
-  A web-based platform for managing students, groups, assignments, and submissions in one place.
-</p>
+A web-based platform for managing students, groups, assignments, and submissions in one place.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/React-Frontend-blue?logo=react" alt="React" />
-  <img src="https://img.shields.io/badge/Node.js-Backend-green?logo=node.js" alt="Node.js" />
-  <img src="https://img.shields.io/badge/Express.js-Framework-black?logo=express" alt="Express" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql" alt="PostgreSQL" />
-</p>
+![React](https://img.shields.io/badge/React-Frontend-blue?logo=react)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-green?logo=node.js)
+![Express.js](https://img.shields.io/badge/Express.js-Framework-black?logo=express)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql)
 
 ---
 
@@ -236,6 +230,4 @@ The platform provides a centralized environment where students can collaborate a
 
 ---
 
-<p align="center">
-  <b>JoinEazy Campus — Simplifying Campus Collaboration.</b>
-</p>
+### 🎓 JoinEazy Campus — Simplifying Campus Collaboration.
