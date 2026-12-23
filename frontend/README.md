@@ -2,21 +2,30 @@
 
 ### Student, Group & Assignment Management System
 
-\<p align="center">   \<img src="[https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=700&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration](https://readme-typing-svg.demolab.com?font=Fira+Code\&weight=600\&size=24\&duration=2500\&pause=1000\&color=36BCF7\&center=true\&vCenter=true\&width=700\&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration)" alt="Typing SVG" /> \</p>
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=700&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration" alt="Typing SVG" />
+</p>
 
-\<p align="center">   A web-based platform for managing students, groups, assignments, and submissions in one place. \</p>
+<p align="center">
+  A web-based platform for managing students, groups, assignments, and submissions in one place.
+</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/React-Frontend-blue?logo=react](https://img.shields.io/badge/React-Frontend-blue?logo=react)" />   \<img src="[https://img.shields.io/badge/Node.js-Backend-green?logo=node.js](https://img.shields.io/badge/Node.js-Backend-green?logo=node.js)" />   \<img src="[https://img.shields.io/badge/Express.js-Framework-black?logo=express](https://img.shields.io/badge/Express.js-Framework-black?logo=express)" />   \<img src="[https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql](https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql)" /> \</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/React-Frontend-blue?logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/Node.js-Backend-green?logo=node.js" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express.js-Framework-black?logo=express" alt="Express" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql" alt="PostgreSQL" />
+</p>
 
 ---
 
 ## 🌐 Live Deployment
 
-| Service                 | Link                                                                    |
-| ----------------------- | ----------------------------------------------------------------------- |
+| Service | Link |
+|---|---|
 | 💻 Frontend Application | [Open JoinEazy Campus](https://joineazy-frontend-iota.vercel.app/login) |
-| ⚙️ Backend API          | [Backend Server](https://joineazy-campus.onrender.com/)                 |
-| 📂 GitHub Repository    | [View Source Code](https://github.com/Nivedha2912/joineazy-campus)      |
+| ⚙️ Backend API | [Backend Server](https://joineazy-campus.onrender.com/) |
+| 📂 GitHub Repository | [View Source Code](https://github.com/Nivedha2912/joineazy-campus) |
 
 ---
 
@@ -46,14 +55,14 @@
 
 ## 🧰 Technology Stack
 
-| Category         | Technologies                        |
-| ---------------- | ----------------------------------- |
-| Frontend         | React.js, Vite, Tailwind CSS, Axios |
-| Backend          | Node.js, Express.js                 |
-| Authentication   | JWT, bcryptjs                       |
-| Database         | PostgreSQL                          |
-| Containerization | Docker, Docker Compose              |
-| Deployment       | Vercel, Render, Neon PostgreSQL     |
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, Vite, Tailwind CSS, Axios |
+| Backend | Node.js, Express.js |
+| Authentication | JWT, bcryptjs |
+| Database | PostgreSQL |
+| Containerization | Docker, Docker Compose |
+| Deployment | Vercel, Render, Neon PostgreSQL |
 
 ---
 
@@ -182,24 +191,24 @@ docker compose down -v
 
 The backend provides REST API endpoints for authentication, group management, assignments, submissions, and dashboards.
 
-| Method | Endpoint                                 | Description                     |
-| ------ | ---------------------------------------- | ------------------------------- |
-| POST   | `/api/auth/register`                     | Register a student              |
-| POST   | `/api/auth/login`                        | Authenticate a user             |
-| GET    | `/api/groups`                            | Retrieve groups                 |
-| POST   | `/api/groups`                            | Create a group                  |
-| GET    | `/api/groups/:groupId`                   | Retrieve group details          |
-| POST   | `/api/groups/:groupId/members`           | Add group members               |
-| PATCH  | `/api/groups/:groupId`                   | Rename a group                  |
-| DELETE | `/api/groups/:groupId`                   | Delete a group                  |
-| GET    | `/api/assignments`                       | Retrieve assignments            |
-| POST   | `/api/assignments`                       | Create an assignment (Admin)    |
-| PUT    | `/api/assignments/:assignmentId`         | Update an assignment (Admin)    |
-| POST   | `/api/submissions/:assignmentId/confirm` | Confirm submission              |
-| GET    | `/api/submissions/records`               | View submission records (Admin) |
-| GET    | `/api/dashboard/student`                 | Student dashboard               |
-| GET    | `/api/dashboard/admin`                   | Admin dashboard                 |
-| GET    | `/api/dashboard/group-progress`          | Group progress (Admin)          |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a student |
+| POST | `/api/auth/login` | Authenticate a user |
+| GET | `/api/groups` | Retrieve groups |
+| POST | `/api/groups` | Create a group |
+| GET | `/api/groups/:groupId` | Retrieve group details |
+| POST | `/api/groups/:groupId/members` | Add group members |
+| PATCH | `/api/groups/:groupId` | Rename a group |
+| DELETE | `/api/groups/:groupId` | Delete a group |
+| GET | `/api/assignments` | Retrieve assignments |
+| POST | `/api/assignments` | Create an assignment (Admin) |
+| PUT | `/api/assignments/:assignmentId` | Update an assignment (Admin) |
+| POST | `/api/submissions/:assignmentId/confirm` | Confirm submission |
+| GET | `/api/submissions/records` | View submission records (Admin) |
+| GET | `/api/dashboard/student` | Student dashboard |
+| GET | `/api/dashboard/admin` | Admin dashboard |
+| GET | `/api/dashboard/group-progress` | Group progress (Admin) |
 
 ---
 
@@ -227,7 +236,6 @@ The platform provides a centralized environment where students can collaborate a
 
 ---
 
-\<p align="center">
-&#x20; \<b>JoinEazy Campus — Simplifying Campus Collaboration.\</b>
-\</p>
-
+<p align="center">
+  <b>JoinEazy Campus — Simplifying Campus Collaboration.</b>
+</p>
