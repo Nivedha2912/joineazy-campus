@@ -1,15 +1,21 @@
 # 🎓 JoinEazy Campus
 
-### Student, Group & Assignment Management System
+<h3 align="center">Student, Group & Assignment Management System</h3>
 
-![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=800&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration)
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=2500&pause=1000&color=36BCF7&center=true&vCenter=true&width=800&lines=Welcome+to+JoinEazy+Campus;Manage+Assignments+Easily;Collaborate+with+Your+Groups;Track+Submission+Progress;Simplifying+Campus+Collaboration" alt="Typing SVG" />
+</p>
 
-A web-based platform for managing students, groups, assignments, and submissions in one place.
+<p align="center">
+  A web-based platform for managing students, groups, assignments, and submissions in one place.
+</p>
 
-![React](https://img.shields.io/badge/React-Frontend-blue?logo=react)
-![Node.js](https://img.shields.io/badge/Node.js-Backend-green?logo=node.js)
-![Express.js](https://img.shields.io/badge/Express.js-Framework-black?logo=express)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql)
+<p align="center">
+  <img src="https://img.shields.io/badge/React-Frontend-blue?logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/Node.js-Backend-green?logo=node.js" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express.js-Framework-black?logo=express" alt="Express" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-blue?logo=postgresql" alt="PostgreSQL" />
+</p>
 
 ---
 
@@ -226,8 +232,16 @@ The platform provides a centralized environment where students can collaborate a
 
 ## 👩‍💻 Developed By
 
-**Nivedha B.**
+<p align="center">
+  <b>Nivedha B.</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nivedha2912">
+    <img src="https://img.shields.io/badge/GitHub-Nivedha2912-181717?style=for-the-badge&logo=github" alt="GitHub Profile" />
+  </a>
+</p>
 
 ---
 
-### 🎓 JoinEazy Campus — Simplifying Campus Collaboration.
+<h3 align="center">🎓 JoinEazy Campus — Simplifying Campus Collaboration.</h3>
