@@ -1,4 +1,5 @@
 # 🎓 JoinEazy Campus
+
 ### Student, Group & Assignment Management System
 
 <p align="center">
@@ -18,12 +19,13 @@
 
 ---
 
-## 🌐 Live Application
+## 🌐 Live Deployment
 
-| Resource | Link |
+| Service | URL |
 |---|---|
-| 🚀 Live Application | [Open JoinEazy Campus](https://joineazy-frontend-iota.vercel.app/) |
-| 💻 GitHub Repository | [View Source Code](https://github.com/Nivedha2912/joineazy-campus) |
+| 💻 Frontend | [Open JoinEazy Campus](https://joineazy-frontend-iota.vercel.app/login) |
+| ⚙️ Backend API | [Backend Server](https://joineazy-campus.onrender.com/) |
+| 📂 GitHub Repository | [View Source Code](https://github.com/Nivedha2912/joineazy-campus) |
 
 ---
 
@@ -169,15 +171,7 @@ Use the same database password in both files.
 docker compose up --build -d
 ```
 
-### 4. Access the Application
-
-| Service | Local URL |
-|---|---|
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:5000 |
-| PostgreSQL | localhost:5433 |
-
-### 5. Stop the Application
+### 4. Stop the Application
 
 ```bash
 docker compose down
