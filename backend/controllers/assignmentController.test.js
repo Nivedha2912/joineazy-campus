@@ -37,6 +37,11 @@ const client = {
     if (query.startsWith("insert into assignments")) {
       return { rows: [{ id: 88 }] };
     }
+    if (query.startsWith("update assignments")) {
+      return {
+        rows: [{ id: 33, onedrive_link: values[3] }],
+      };
+    }
     if (query.startsWith("insert into assignment_groups")) {
       return { rows: [] };
     }
@@ -52,6 +57,7 @@ const mockPool = {
         rows: [{
           id: 33,
           title: "Existing assignment",
+          onedrive_link: "https://1drv.ms/example.pdf",
           submission_type: "group",
           eligible_count: 2,
           submitted_count: 1,
@@ -116,6 +122,10 @@ test("admin can read platform assignments with submission totals", async () => {
   assert.equal(response.statusCode, 200);
   assert.equal(response.body.assignments[0].eligible_count, 2);
   assert.equal(response.body.assignments[0].submitted_count, 1);
+  assert.equal(
+    response.body.assignments[0].onedrive_link,
+    "https://1drv.ms/example.pdf"
+  );
   assert.equal(state.queryCount, 1);
 });
 
@@ -223,6 +233,11 @@ test("professor can create a group assignment for selected eligible groups", asy
     entry.query.startsWith("insert into assignment_groups")
   );
   assert.deepEqual(targetInsert.values, [88, [3]]);
+  const assignmentInsert = state.writeQueries.find((entry) =>
+    entry.query.startsWith("insert into assignments")
+  );
+  assert.match(assignmentInsert.query, /onedrive_link/);
+  assert.equal(assignmentInsert.values[3], "https://example.com/resource");
   assert.match(
     state.writeQueries.find((entry) => entry.query.startsWith("select g.id from groups"))
       .query,
@@ -257,4 +272,36 @@ test("professor cannot target a group without an enrolled course leader", async 
     false
   );
   state.eligibleGroupIds = [3];
+});
+
+test("professor can update an owned assignment PDF link", async () => {
+  state.existingAssignment = {
+    id: 33,
+    course_id: 5,
+    professor_id: 7,
+    course_professor_id: 7,
+  };
+  const response = createResponse();
+
+  await updateAssignment(
+    {
+      user: { id: 7, role: "professor" },
+      params: { assignmentId: "33" },
+      body: {
+        title: "Existing assignment",
+        description: "Updated assignment",
+        due_date: "2027-01-01T12:00:00.000Z",
+        onedrive_link: "https://1drv.ms/example.pdf",
+      },
+    },
+    response
+  );
+
+  assert.equal(response.statusCode, 200);
+  const update = state.writeQueries.find((entry) =>
+    entry.query.startsWith("update assignments")
+  );
+  assert.equal(update.values[3], "https://1drv.ms/example.pdf");
+  assert.match(update.query, /c\.professor_id = \$6/);
+  state.existingAssignment = null;
 });

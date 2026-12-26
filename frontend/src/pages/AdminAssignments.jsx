@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import api from "../services/api";
 import DashboardShell from "../components/DashboardShell";
+import AssignmentPdfAttachment from "../components/AssignmentPdfAttachment";
 
 function formatDueDate(value) {
   if (!value) return "No deadline";
@@ -386,6 +387,11 @@ function AdminAssignments() {
                             {assignment.description}
                           </p>
                         )}
+
+                        <AssignmentPdfAttachment
+                          url={assignment.onedrive_link}
+                          title={assignment.title}
+                        />
 
                         <div className="mt-5 grid gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
                           <div>

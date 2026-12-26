@@ -718,7 +718,7 @@ function ProfessorDashboard() {
                 )}
 
                 <div>
-                  <label className={labelClass}>OneDrive Link</label>
+                  <label className={labelClass}>Assignment PDF / OneDrive Link</label>
                   <input
                     type="url"
                     required

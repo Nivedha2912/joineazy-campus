@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import StudentShell from "../components/StudentShell";
 import DeadlineBadge from "../components/DeadlineBadge";
+import AssignmentPdfAttachment from "../components/AssignmentPdfAttachment";
 import { getDeadlineInfo } from "../utils/deadline";
 import {
   Users,
@@ -14,7 +15,6 @@ import {
   Clock3,
   TrendingUp,
   ArrowUpRight,
-  ExternalLink,
   GraduationCap,
   CalendarDays,
   X,
@@ -869,22 +869,16 @@ function StudentDashboard() {
                           {formatDueDate(assignment.due_date)}
                         </div>
 
-                        {assignment.onedrive_link ? (
-                          <a
-                            href={assignment.onedrive_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:text-white"
-                          >
-                            Open resources
-                            <ExternalLink size={14} />
-                          </a>
-                        ) : (
+                        {!assignment.onedrive_link && (
                           <span className="text-xs text-slate-600">
-                            No resource link
+                            No PDF attached
                           </span>
                         )}
                       </div>
+                      <AssignmentPdfAttachment
+                        url={assignment.onedrive_link}
+                        title={assignment.title}
+                      />
 
                       <div className="mt-5">
                         {assignment.submitted ? (

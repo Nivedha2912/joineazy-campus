@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarDays,
-  ExternalLink,
   GraduationCap,
   FileText,
   AlertCircle,
@@ -14,6 +13,7 @@ import {
 import api from "../services/api";
 import StudentShell from "../components/StudentShell";
 import DeadlineBadge from "../components/DeadlineBadge";
+import AssignmentPdfAttachment from "../components/AssignmentPdfAttachment";
 
 function formatDate(dateValue) {
   if (!dateValue) return "No due date";
@@ -244,18 +244,6 @@ function CourseDetails() {
                       </span>
                     )}
 
-                    {assignment.onedrive_link && (
-                      <a
-                        href={assignment.onedrive_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-lg bg-indigo-500/10 px-3 py-2 text-sm font-semibold text-indigo-300 transition hover:bg-indigo-500/20"
-                      >
-                        Open resources
-                        <ExternalLink size={15} />
-                      </a>
-                    )}
-
                     {assignment.submitted_at && (
                       <span className="text-xs text-slate-500">
                         Submitted{" "}
@@ -263,6 +251,10 @@ function CourseDetails() {
                       </span>
                     )}
                   </div>
+                  <AssignmentPdfAttachment
+                    url={assignment.onedrive_link}
+                    title={assignment.title}
+                  />
                 </article>
               ))}
             </div>
