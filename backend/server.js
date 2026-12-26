@@ -11,6 +11,7 @@ const groupRoutes = require("./routes/groupRoutes");
 const assignmentRoutes = require("./routes/assignmentRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const courseRoutes = require("./routes/courseRoutes");
 
 // Import authentication middleware
 const {
@@ -68,6 +69,9 @@ app.use("/api/submissions", submissionRoutes);
 
 // Dashboard routes
 app.use("/api/dashboard", dashboardRoutes);
+
+// Course management routes
+app.use("/api/courses", courseRoutes);
 
 // Protected student profile
 app.get("/api/student/profile", verifyToken, (req, res) => {

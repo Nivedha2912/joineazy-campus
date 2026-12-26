@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import StudentShell from "../components/StudentShell";
+import DeadlineBadge from "../components/DeadlineBadge";
+import { getDeadlineInfo } from "../utils/deadline";
 import {
-  LayoutDashboard,
   Users,
   BookOpen,
-  LogOut,
   ClipboardList,
   CheckCircle2,
   Clock3,
@@ -16,31 +17,65 @@ import {
   ExternalLink,
   GraduationCap,
   CalendarDays,
-  Menu,
   X,
-  Sparkles,
-  Bell,
-  ChevronRight,
   Target,
   Zap,
+  Loader2,
 } from "lucide-react";
 
+function formatDueDate(dateValue) {
+  if (!dateValue) return "No due date";
+
+  const [year, month, day] = String(dateValue)
+    .split("T")[0]
+    .split("-")
+    .map(Number);
+
+  if (!year || !month || !day) return "Date unavailable";
+
+  return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function StudentDashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [dashboard, setDashboard] = useState(null);
+  const [groupDetails, setGroupDetails] = useState(null);
+  const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [coursesLoading, setCoursesLoading] = useState(true);
   const [error, setError] = useState("");
+  const [courseError, setCourseError] = useState("");
+  const [courseMessage, setCourseMessage] = useState("");
   const [confirmingId, setConfirmingId] = useState(null);
-  const [mobileMenu, setMobileMenu] = useState(false);
+  const [enrollingId, setEnrollingId] = useState(null);
+  const [submissionFeedback, setSubmissionFeedback] = useState({});
 
+  // Load student dashboard and group information
   const loadDashboard = async () => {
     try {
       setError("");
+
       const response = await api.get("/dashboard/student");
       setDashboard(response.data);
+
+      const groupInfo = response.data.group;
+
+      if (groupInfo?.group_id) {
+        const groupResponse = await api.get(
+          `/groups/${groupInfo.group_id}`
+        );
+
+        setGroupDetails(groupResponse.data.group);
+      } else {
+        setGroupDetails(null);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -51,14 +86,64 @@ function StudentDashboard() {
     }
   };
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
+  // Load all available courses
+  const loadCourses = async () => {
+    try {
+      setCourseError("");
+
+      const response = await api.get("/courses/available");
+      setCourses(response.data.courses || []);
+    } catch (err) {
+      setCourseError(
+        err.response?.data?.message ||
+          "Failed to load available courses."
+      );
+    } finally {
+      setCoursesLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (location.hash === "#assignments" && dashboard) {
+    loadDashboard();
+    loadCourses();
+  }, []);
+
+  // Handle enrollment
+  const handleEnroll = async (courseId) => {
+    try {
+      setEnrollingId(courseId);
+      setCourseError("");
+      setCourseMessage("");
+
+      const response = await api.post(
+        `/courses/${courseId}/enroll`
+      );
+
+      setCourseMessage(
+        response.data.message || "Enrollment successful!"
+      );
+
+      await Promise.all([
+        loadCourses(),
+        loadDashboard(),
+      ]);
+    } catch (err) {
+      setCourseError(
+        err.response?.data?.message ||
+          "Failed to enroll in course."
+      );
+    } finally {
+      setEnrollingId(null);
+    }
+  };
+
+  // Scroll to assignments
+  useEffect(() => {
+    const targetId = location.hash.slice(1);
+
+    if (["assignments", "courses"].includes(targetId) && dashboard) {
       requestAnimationFrame(() => {
-        document.getElementById("assignments")?.scrollIntoView({
+        document.getElementById(targetId)?.scrollIntoView({
           behavior: "smooth",
           block: "start",
         });
@@ -67,49 +152,82 @@ function StudentDashboard() {
   }, [location.hash, dashboard]);
 
   const goToAssignments = () => {
-    setMobileMenu(false);
+    navigate("/student-dashboard#assignments");
+  };
 
-    if (location.pathname === "/student-dashboard") {
-      navigate("/student-dashboard#assignments");
+  const handleOpenCourse = (courseId) => {
+    navigate(`/student/courses/${courseId}`);
+  };
 
-      requestAnimationFrame(() => {
-        document.getElementById("assignments")?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-    } else {
-      navigate("/student-dashboard#assignments");
+  const handleConfirmSubmission = async (assignment) => {
+    const isIndividualAssignment = assignment.submission_type === "individual";
+
+    if (
+      assignment.submitted ||
+      confirmingId !== null ||
+      (!isIndividualAssignment && !isGroupLeader)
+    ) {
+      return;
     }
-  };
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
-
-  // Two-step group submission confirmation
-  const handleConfirmSubmission = async (assignmentId) => {
-    const confirmed = window.confirm(
-      "Confirm Submission\n\nAre you sure you have submitted this assignment on OneDrive? This confirmation applies to your entire group."
-    );
-
-    // Stop if the student clicks Cancel
-    if (!confirmed) return;
+    setSubmissionFeedback((current) => ({
+      ...current,
+      [assignment.id]: null,
+    }));
 
     try {
-      setConfirmingId(assignmentId);
+      setConfirmingId(assignment.id);
 
-      await api.post(`/submissions/${assignmentId}/confirm`);
-
-      await loadDashboard();
-
-      alert("Submission confirmed successfully!");
-    } catch (err) {
-      alert(
-        err.response?.data?.message ||
-          "Failed to confirm submission."
+      const response = await api.post(
+        `/submissions/${assignment.id}/confirm`
       );
+      const submission = response.data.submission;
+      const submittedAt =
+        submission.confirmed_at || submission.submitted_at || null;
+
+      setDashboard((current) => {
+        if (!current) return current;
+
+        const updatedAssignments = current.assignments.map((item) =>
+          item.id === assignment.id
+            ? { ...item, submitted: true, confirmed_at: submittedAt }
+            : item
+        );
+        const submittedAssignments = updatedAssignments.filter(
+          (item) => item.submitted
+        ).length;
+        const totalAssignments = updatedAssignments.length;
+
+        return {
+          ...current,
+          assignments: updatedAssignments,
+          statistics: {
+            ...current.statistics,
+            submittedAssignments,
+            pendingAssignments: totalAssignments - submittedAssignments,
+            progressPercentage: totalAssignments
+              ? Math.round((submittedAssignments / totalAssignments) * 100)
+              : 0,
+          },
+        };
+      });
+      setSubmissionFeedback((current) => ({
+        ...current,
+        [assignment.id]: {
+          type: "success",
+          message: response.data.message || "Submission confirmed.",
+        },
+      }));
+    } catch (err) {
+      setSubmissionFeedback((current) => ({
+        ...current,
+        [assignment.id]: {
+          type: "error",
+          message:
+            err.response?.data?.message ||
+            "Unable to submit right now. Please try again.",
+        },
+      }));
     } finally {
       setConfirmingId(null);
     }
@@ -117,39 +235,46 @@ function StudentDashboard() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080d1b]">
-        <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-indigo-500/20 border-t-indigo-400" />
-          <p className="mt-5 text-sm font-medium text-slate-400">
-            Preparing your workspace...
-          </p>
+      <StudentShell pageTitle="Dashboard">
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="text-center">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-indigo-500/20 border-t-indigo-400" />
+            <p className="mt-4 text-sm text-slate-400">
+              Loading your dashboard...
+            </p>
+          </div>
         </div>
-      </div>
+      </StudentShell>
     );
   }
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080d1b] p-5">
-        <div className="glass w-full max-w-md rounded-2xl p-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-400">
-            <X size={25} />
+      <StudentShell pageTitle="Dashboard">
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="glass w-full max-w-md rounded-2xl p-8 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400">
+              <X size={25} />
+            </div>
+
+            <h2 className="mt-5 text-xl font-bold text-white">
+              Unable to load dashboard
+            </h2>
+
+            <p className="mt-2 text-sm text-slate-400">{error}</p>
+
+            <button
+              onClick={() => {
+                setLoading(true);
+                loadDashboard();
+              }}
+              className="btn-primary mt-6"
+            >
+              Try again
+            </button>
           </div>
-
-          <h2 className="mt-5 text-xl font-bold text-white">
-            Unable to load dashboard
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-400">{error}</p>
-
-          <button
-            onClick={loadDashboard}
-            className="btn-primary mt-6"
-          >
-            Try again
-          </button>
         </div>
-      </div>
+      </StudentShell>
     );
   }
 
@@ -162,13 +287,49 @@ function StudentDashboard() {
   );
 
   const firstName = user?.name?.split(" ")[0] || "Student";
-  const initials = user?.name?.charAt(0)?.toUpperCase() || "S";
+  // The group creator is the group leader.
+  const isGroupLeader =
+    String(groupDetails?.created_by) === String(user?.id);
+  const enrolledCourseCount = courses.filter(
+    (course) => course.is_enrolled
+  ).length;
+  const now = new Date();
+  const upcomingAssignments = assignments
+    .filter((assignment) => {
+      if (assignment.submitted || !assignment.due_date) return false;
+
+      const deadline = getDeadlineInfo(assignment.due_date, { now });
+      return (
+        deadline.label !== "Overdue" &&
+        deadline.label !== "Due date unavailable"
+      );
+    })
+    .sort(
+      (first, second) =>
+        new Date(first.due_date) - new Date(second.due_date)
+    )
+    .slice(0, 4);
+  const recentActivity = assignments
+    .filter((assignment) => assignment.submitted && assignment.confirmed_at)
+    .sort(
+      (first, second) =>
+        new Date(second.confirmed_at) - new Date(first.confirmed_at)
+    )
+    .slice(0, 4);
 
   const stats = [
     {
+      title: "Enrolled courses",
+      value: coursesLoading ? "—" : enrolledCourseCount,
+      description: "Courses you can access",
+      icon: GraduationCap,
+      color: "text-cyan-300",
+      glow: "bg-cyan-500/15",
+    },
+    {
       title: "Total assignments",
       value: statistics.totalAssignments ?? 0,
-      description: "Assigned to your group",
+      description: "Course and group assignments",
       icon: ClipboardList,
       color: "text-indigo-300",
       glow: "bg-indigo-500/15",
@@ -176,7 +337,7 @@ function StudentDashboard() {
     {
       title: "Completed",
       value: statistics.submittedAssignments ?? 0,
-      description: "Successfully confirmed",
+      description: "Submitted by you or your leader",
       icon: CheckCircle2,
       color: "text-emerald-300",
       glow: "bg-emerald-500/15",
@@ -184,7 +345,7 @@ function StudentDashboard() {
     {
       title: "Pending",
       value: statistics.pendingAssignments ?? 0,
-      description: "Awaiting confirmation",
+      description: "Still to be submitted",
       icon: Clock3,
       color: "text-amber-300",
       glow: "bg-amber-500/15",
@@ -192,7 +353,7 @@ function StudentDashboard() {
     {
       title: "Completion rate",
       value: `${progress}%`,
-      description: "Overall group progress",
+      description: "Overall assignment progress",
       icon: TrendingUp,
       color: "text-violet-300",
       glow: "bg-violet-500/15",
@@ -200,218 +361,19 @@ function StudentDashboard() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#080d1b] text-slate-100">
-
-      {/* Ambient background */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-[450px] w-[450px] rounded-full bg-indigo-600/15 blur-[130px]" />
-        <div className="absolute right-0 top-1/4 h-[400px] w-[400px] rounded-full bg-violet-600/10 blur-[140px]" />
-        <div className="absolute -bottom-40 left-1/3 h-[400px] w-[400px] rounded-full bg-blue-600/10 blur-[130px]" />
-      </div>
-
-      {/* Mobile header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#0b1221]/85 px-5 py-4 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/20">
-            <GraduationCap size={22} />
-          </div>
-
-          <div>
-            <p className="font-bold text-white">JoinEazy</p>
-            <p className="text-[10px] tracking-[0.2em] text-indigo-300">
-              CAMPUS
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setMobileMenu(!mobileMenu)}
-          className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-slate-300"
-          aria-label="Toggle navigation"
-        >
-          {mobileMenu ? <X size={21} /> : <Menu size={21} />}
-        </button>
-      </header>
-
-      <div className="relative flex min-h-screen">
-
-        {/* Sidebar */}
-        <aside
-          className={`fixed inset-y-0 left-0 z-40 flex w-[270px] flex-col border-r border-white/10 bg-[#0b1221]/95 backdrop-blur-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-            mobileMenu ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          {/* Brand */}
-          <div className="flex items-center gap-3 border-b border-white/10 px-6 py-7">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-600/25">
-              <GraduationCap size={27} />
-            </div>
-
-            <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-white">
-                JoinEazy
-              </h1>
-              <p className="mt-0.5 text-[10px] font-semibold tracking-[0.22em] text-slate-500">
-                CAMPUS PORTAL
-              </p>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <div className="px-4 py-7">
-            <p className="mb-4 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-              Workspace
-            </p>
-
-            <Link
-              to="/student-dashboard"
-              onClick={() => setMobileMenu(false)}
-              className={`mb-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold transition-all ${
-                location.pathname === "/student-dashboard" &&
-                location.hash !== "#assignments"
-                  ? "border border-indigo-400/20 bg-gradient-to-r from-indigo-500/25 to-violet-500/10 text-white shadow-lg shadow-indigo-950/20"
-                  : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <LayoutDashboard size={19} />
-              Dashboard
-
-              {location.pathname === "/student-dashboard" &&
-                location.hash !== "#assignments" && (
-                  <span className="ml-auto h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_10px_#818cf8]" />
-                )}
-            </Link>
-
-            <Link
-              to="/groups"
-              onClick={() => setMobileMenu(false)}
-              className={`mb-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold transition-all ${
-                location.pathname === "/groups"
-                  ? "border border-indigo-400/20 bg-indigo-500/20 text-white"
-                  : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <Users size={19} />
-              My Group
-            </Link>
-
-            <button
-              onClick={goToAssignments}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-sm font-semibold transition-all ${
-                location.hash === "#assignments"
-                  ? "border border-indigo-400/20 bg-indigo-500/20 text-white"
-                  : "text-slate-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <BookOpen size={19} />
-              Assignments
-            </button>
-          </div>
-
-          {/* Sidebar bottom */}
-          <div className="mt-auto p-4">
-            <div className="mb-4 rounded-2xl border border-indigo-400/15 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 p-4">
-              <div className="mb-2 flex items-center gap-2 text-indigo-300">
-                <Sparkles size={16} />
-                <span className="text-xs font-semibold">Stay on track</span>
-              </div>
-
-              <p className="text-xs leading-5 text-slate-400">
-                Keep your group updated and complete assignments before their deadlines.
-              </p>
-
-              <button
-                onClick={goToAssignments}
-                className="mt-3 flex items-center gap-1 text-xs font-semibold text-indigo-300 hover:text-white"
-              >
-                View tasks <ChevronRight size={14} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white">
-                {initials}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">
-                  {user?.name || "Student"}
-                </p>
-                <p className="text-xs text-slate-500">Student account</p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="mt-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10"
-            >
-              <LogOut size={18} />
-              Sign out
-            </button>
-          </div>
-        </aside>
-
-        {/* Mobile overlay */}
-        {mobileMenu && (
-          <button
-            onClick={() => setMobileMenu(false)}
-            aria-label="Close navigation"
-            className="fixed inset-0 z-30 bg-black/65 backdrop-blur-sm lg:hidden"
-          />
-        )}
-
-        {/* Main content */}
-        <main className="min-w-0 flex-1">
-
-          {/* Topbar */}
-          <header className="hidden items-center justify-between border-b border-white/[0.08] bg-[#0b1221]/40 px-8 py-5 backdrop-blur-xl lg:flex xl:px-12">
-            <div>
-              <p className="text-xs font-medium text-slate-500">
-                Student Portal <span className="mx-2 text-slate-700">/</span> Dashboard
-              </p>
-
-              <h2 className="mt-1 text-lg font-bold text-white">
-                My Learning Space
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400">
-                <Bell size={18} />
-              </div>
-
-              <div className="h-9 w-px bg-white/10" />
-
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-white">
-                    {user?.name}
-                  </p>
-                  <p className="text-xs text-slate-500">Student</p>
-                </div>
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-indigo-400/30 bg-gradient-to-br from-indigo-500 to-violet-600 font-bold text-white">
-                  {initials}
-                </div>
-              </div>
-            </div>
-          </header>
-
-          <div className="mx-auto max-w-[1500px] space-y-8 px-5 py-7 sm:px-8 lg:px-10 lg:py-10 xl:px-12">
+    <StudentShell pageTitle="Dashboard">
+      <div className="space-y-7">
 
             {/* Welcome hero */}
-            <section className="fade-in relative overflow-hidden rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-[#20245a] via-[#171c45] to-[#11182e] p-7 shadow-2xl shadow-indigo-950/30 sm:p-10">
-              <div className="pointer-events-none absolute -right-20 -top-36 h-80 w-80 rounded-full border-[45px] border-indigo-300/[0.06]" />
-              <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-violet-500/15 blur-[90px]" />
-              <div className="pointer-events-none absolute right-10 top-10 h-32 w-32 rounded-full bg-blue-400/10 blur-[60px]" />
+            <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#182742] to-[#151b33] p-6 sm:p-8">
+              <div className="pointer-events-none absolute -right-20 -top-36 h-80 w-80 rounded-full border-[45px] border-indigo-300/[0.05]" />
 
               <div className="relative z-10 max-w-2xl">
                 <div className="inline-flex items-center gap-2 rounded-full border border-indigo-300/20 bg-indigo-300/10 px-3 py-1.5 text-xs font-semibold text-indigo-200">
-                  <Sparkles size={14} />
-                  YOUR CAMPUS OVERVIEW
+                  STUDENT WORKSPACE
                 </div>
 
-                <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+                <h2 className="mt-5 text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">
                   Welcome back,{" "}
                   <span className="glow-text">{firstName}!</span>
                 </h2>
@@ -422,7 +384,7 @@ function StudentDashboard() {
 
                 <button
                   onClick={goToAssignments}
-                  className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-indigo-700 shadow-xl shadow-black/10 transition-all hover:-translate-y-1 hover:bg-indigo-50"
+                  className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-indigo-700 transition hover:-translate-y-1 hover:bg-indigo-50"
                 >
                   Explore assignments
                   <ArrowUpRight size={17} />
@@ -432,56 +394,41 @@ function StudentDashboard() {
 
             {/* Statistics */}
             <section>
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">
-                    PERFORMANCE
-                  </p>
-
-                  <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
-                    Your overview
-                  </h3>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    A snapshot of your group's assignment activity.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                  Latest dashboard data
-                </div>
+              <div className="mb-5">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">
+                  PERFORMANCE
+                </p>
+                <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+                  Your overview
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  A snapshot of your courses and assignment activity.
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 {stats.map((stat, index) => {
                   const Icon = stat.icon;
 
                   return (
                     <article
                       key={stat.title}
-                      className="glass-card fade-in group p-5 sm:p-6"
+                      className="glass-card fade-in p-5 sm:p-6"
                       style={{ animationDelay: `${index * 90}ms` }}
                     >
                       <div className="flex items-center justify-between">
                         <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.glow} ${stat.color}`}>
                           <Icon size={22} />
                         </div>
-
-                        <ArrowUpRight
-                          size={18}
-                          className="text-slate-600 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-indigo-300"
-                        />
+                        <ArrowUpRight size={18} className="text-slate-600" />
                       </div>
 
                       <p className="mt-5 text-sm font-medium text-slate-400">
                         {stat.title}
                       </p>
-
-                      <h4 className="mt-1 text-3xl font-extrabold tracking-tight text-white">
+                      <h4 className="mt-1 text-3xl font-extrabold text-white">
                         {stat.value}
                       </h4>
-
                       <p className="mt-2 text-xs text-slate-500">
                         {stat.description}
                       </p>
@@ -491,18 +438,177 @@ function StudentDashboard() {
               </div>
             </section>
 
+            {/* Available courses */}
+            <section id="courses" className="scroll-mt-8">
+              <div className="mb-6">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">
+                  LEARNING
+                </p>
+                <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+                  Available courses
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Explore courses created by your professors and enroll to access their assignments.
+                </p>
+              </div>
+
+              {courseMessage && (
+                <div className="mb-4 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-4 text-sm text-emerald-300">
+                  {courseMessage}
+                </div>
+              )}
+
+              {courseError && (
+                <div className="mb-4 rounded-xl border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-300">
+                  {courseError}
+                  <button
+                    onClick={loadCourses}
+                    className="ml-3 font-bold underline"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {coursesLoading ? (
+                <div className="glass rounded-2xl p-10 text-center">
+                  <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-indigo-500/20 border-t-indigo-400" />
+                  <p className="mt-4 text-sm text-slate-400">
+                    Loading available courses...
+                  </p>
+                </div>
+              ) : courseError ? (
+                <div className="glass rounded-2xl p-10 text-center">
+                  <BookOpen size={32} className="mx-auto text-rose-300" />
+                  <h4 className="mt-4 font-bold text-white">
+                    Course list unavailable
+                  </h4>
+                  <p className="mt-2 text-sm text-slate-400">
+                    Retry to check your enrolled and available courses.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={loadCourses}
+                    className="btn-primary mt-5"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : courses.length === 0 ? (
+                <div className="glass rounded-2xl p-10 text-center">
+                  <BookOpen size={32} className="mx-auto text-indigo-300" />
+                  <h4 className="mt-4 font-bold text-white">
+                    No courses available
+                  </h4>
+                  <p className="mt-2 text-sm text-slate-400">
+                    Courses created by your professors will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {courses.map((course) => (
+                    <article
+                      key={course.id}
+                      onClick={() => {
+                        if (course.is_enrolled) {
+                          handleOpenCourse(course.id);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (
+                          course.is_enrolled &&
+                          (event.key === "Enter" || event.key === " ")
+                        ) {
+                          event.preventDefault();
+                          handleOpenCourse(course.id);
+                        }
+                      }}
+                      role={course.is_enrolled ? "button" : undefined}
+                      tabIndex={course.is_enrolled ? 0 : undefined}
+                      aria-label={
+                        course.is_enrolled
+                          ? `View details for ${course.course_name}`
+                          : undefined
+                      }
+                      className={`glass-card p-5 sm:p-6 ${
+                        course.is_enrolled
+                          ? "cursor-pointer transition hover:-translate-y-1 hover:border-indigo-400/40 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                          : ""
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
+                          <GraduationCap size={24} />
+                        </div>
+
+                        {course.is_enrolled ? (
+                          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-bold text-emerald-300">
+                            ENROLLED
+                          </span>
+                        ) : (
+                          <span className="rounded-full border border-indigo-400/20 bg-indigo-400/10 px-3 py-1.5 text-[10px] font-bold text-indigo-300">
+                            AVAILABLE
+                          </span>
+                        )}
+                      </div>
+
+                      <h4 className="mt-5 text-lg font-bold text-white">
+                        {course.course_name}
+                      </h4>
+
+                      <p className="mt-1 text-xs font-semibold tracking-wide text-indigo-300">
+                        {course.course_code}
+                      </p>
+
+                      <p className="mt-4 min-h-12 text-sm leading-6 text-slate-400">
+                        {course.description || "No course description provided."}
+                      </p>
+
+                      <div className="mt-4 border-t border-white/[0.08] pt-4">
+                        <p className="text-xs text-slate-400">
+                          Professor
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-white">
+                          {course.professor_name || "Not specified"}
+                        </p>
+                      </div>
+
+                      {course.is_enrolled ? (
+                        <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.07] px-4 py-3 text-sm font-semibold text-emerald-300">
+                          <CheckCircle2 size={17} />
+                          Successfully enrolled
+                          <ArrowUpRight size={16} className="ml-1" />
+                        </div>
+                      ) : (
+                        <button
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            handleEnroll(course.id);
+                          }}
+                          disabled={enrollingId !== null}
+                          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {enrollingId === course.id
+                            ? "Enrolling..."
+                            : "Enroll in course"}
+                          <ArrowUpRight size={16} />
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* Group and progress */}
             <section className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-
-              {/* Group card */}
               <article className="glass-card p-6 sm:p-7 xl:col-span-2">
                 <div className="flex items-center justify-between">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-300">
                     <Users size={23} />
                   </div>
-
-                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                    Team space
+                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold text-emerald-300">
+                    TEAM SPACE
                   </span>
                 </div>
 
@@ -515,17 +621,25 @@ function StudentDashboard() {
                     <h3 className="mt-2 text-2xl font-bold text-white">
                       {dashboard.group.group_name}
                     </h3>
-
                     <p className="mt-2 text-sm text-slate-400">
                       Group ID: {dashboard.group.group_id}
                     </p>
+
+                    <span
+                      className={`mt-3 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-wide ${
+                        isGroupLeader
+                          ? "border-amber-300/25 bg-amber-300/10 text-amber-200"
+                          : "border-sky-300/20 bg-sky-300/10 text-sky-200"
+                      }`}
+                    >
+                      {isGroupLeader ? "LEADER" : "MEMBER"}
+                    </span>
                   </>
                 ) : (
                   <>
                     <h3 className="mt-2 text-xl font-bold text-white">
                       No group yet
                     </h3>
-
                     <p className="mt-2 text-sm text-slate-400">
                       Create or join a group to start collaborating.
                     </p>
@@ -534,31 +648,28 @@ function StudentDashboard() {
 
                 <Link
                   to="/groups"
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-4 py-3 text-sm font-semibold text-indigo-200 transition hover:border-indigo-400/50 hover:bg-indigo-500/20"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-4 py-3 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/20"
                 >
                   Manage my group
                   <ArrowUpRight size={16} />
                 </Link>
               </article>
 
-              {/* Progress card */}
               <article className="glass-card p-6 sm:p-7 xl:col-span-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-violet-300">
                       <Target size={17} />
-
                       <span className="text-xs font-bold uppercase tracking-[0.16em]">
-                        Your progress
+                        YOUR PROGRESS
                       </span>
                     </div>
 
                     <h3 className="mt-3 text-xl font-bold text-white">
                       Assignment completion
                     </h3>
-
                     <p className="mt-1 text-sm text-slate-500">
-                      Keep your team moving towards the finish line.
+                      Your progress across enrolled courses and group work.
                     </p>
                   </div>
 
@@ -566,9 +677,8 @@ function StudentDashboard() {
                     <p className="text-2xl font-extrabold text-violet-200">
                       {progress}%
                     </p>
-
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300/70">
-                      Complete
+                    <p className="text-[10px] font-bold text-violet-300/70">
+                      COMPLETE
                     </p>
                   </div>
                 </div>
@@ -582,7 +692,7 @@ function StudentDashboard() {
                   aria-label="Assignment completion"
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-400 shadow-[0_0_15px_rgba(139,92,246,0.45)] transition-all duration-1000 ease-out"
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-400 transition-all duration-1000"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -592,12 +702,93 @@ function StudentDashboard() {
                     <CheckCircle2 size={15} className="text-emerald-400" />
                     {statistics.submittedAssignments ?? 0} completed
                   </span>
-
                   <span className="flex items-center gap-2">
                     <Clock3 size={15} className="text-amber-400" />
                     {statistics.pendingAssignments ?? 0} remaining
                   </span>
                 </div>
+              </article>
+            </section>
+
+            <section className="grid gap-5 xl:grid-cols-2">
+              <article className="glass-card p-5 sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">
+                      Upcoming deadlines
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Your next assignments that are still pending.
+                    </p>
+                  </div>
+                  <Clock3 size={19} className="shrink-0 text-amber-300" />
+                </div>
+
+                {upcomingAssignments.length === 0 ? (
+                  <p className="rounded-lg border border-white/[0.07] px-4 py-5 text-sm text-slate-400">
+                    No upcoming deadlines.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-white/[0.07]">
+                    {upcomingAssignments.map((assignment) => (
+                      <li
+                        key={assignment.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-200">
+                            {assignment.title}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Due {formatDueDate(assignment.due_date)}
+                          </p>
+                        </div>
+                        <DeadlineBadge dueDate={assignment.due_date} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+
+              <article className="glass-card p-5 sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">
+                      Recent activity
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Submission confirmations recorded for your work.
+                    </p>
+                  </div>
+                  <CheckCircle2 size={19} className="shrink-0 text-emerald-300" />
+                </div>
+
+                {recentActivity.length === 0 ? (
+                  <p className="rounded-lg border border-white/[0.07] px-4 py-5 text-sm text-slate-400">
+                    No submission activity yet.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-white/[0.07]">
+                    {recentActivity.map((assignment) => (
+                      <li
+                        key={assignment.id}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-200">
+                            {assignment.title}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {new Date(assignment.confirmed_at).toLocaleString()}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-medium text-emerald-300">
+                          Submitted
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </article>
             </section>
 
@@ -608,11 +799,9 @@ function StudentDashboard() {
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">
                     WORKSPACE
                   </p>
-
                   <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
                     My assignments
                   </h3>
-
                   <p className="mt-1 text-sm text-slate-500">
                     Access your tasks, resources and submission status.
                   </p>
@@ -625,16 +814,12 @@ function StudentDashboard() {
 
               {assignments.length === 0 ? (
                 <div className="glass rounded-2xl p-12 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-300">
-                    <BookOpen size={30} />
-                  </div>
-
+                  <BookOpen size={30} className="mx-auto text-indigo-300" />
                   <h4 className="mt-5 text-lg font-bold text-white">
                     No assignments yet
                   </h4>
-
                   <p className="mt-2 text-sm text-slate-400">
-                    Your professor's assignments will appear here.
+                    Enroll in a course or wait for your professor's assignments.
                   </p>
                 </div>
               ) : (
@@ -655,22 +840,23 @@ function StudentDashboard() {
                             <h4 className="font-bold leading-6 text-white">
                               {assignment.title}
                             </h4>
-
                             <p className="mt-1 text-xs text-slate-500">
                               Assignment #{assignment.id}
                             </p>
                           </div>
                         </div>
 
-                        <span
-                          className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-bold ${
-                            assignment.submitted
-                              ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                              : "border-amber-400/20 bg-amber-400/10 text-amber-300"
-                          }`}
-                        >
-                          {assignment.submitted ? "SUBMITTED" : "PENDING"}
-                        </span>
+                        <div className="flex shrink-0 flex-col items-end gap-2">
+                          <DeadlineBadge
+                            dueDate={assignment.due_date}
+                            completed={assignment.submitted}
+                          />
+                          {!assignment.submitted && (
+                            <span className="rounded-full border border-slate-400/15 bg-slate-400/[0.07] px-2.5 py-1 text-[10px] font-semibold text-slate-300">
+                              Pending
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <p className="mt-5 min-h-12 text-sm leading-6 text-slate-400">
@@ -680,11 +866,7 @@ function StudentDashboard() {
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
                         <div className="flex items-center gap-2 text-xs text-slate-400">
                           <CalendarDays size={15} className="text-indigo-300" />
-
-                          Due:{" "}
-                          {assignment.due_date
-                            ? new Date(assignment.due_date).toLocaleDateString()
-                            : "Not specified"}
+                          {formatDueDate(assignment.due_date)}
                         </div>
 
                         {assignment.onedrive_link ? (
@@ -692,7 +874,7 @@ function StudentDashboard() {
                             href={assignment.onedrive_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 transition hover:text-white"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:text-white"
                           >
                             Open resources
                             <ExternalLink size={14} />
@@ -711,37 +893,66 @@ function StudentDashboard() {
                               size={19}
                               className="mt-0.5 shrink-0 text-emerald-400"
                             />
-
                             <div>
                               <p className="text-sm font-semibold text-emerald-300">
                                 Submission confirmed
                               </p>
-
                               <p className="mt-1 text-xs leading-5 text-slate-400">
                                 {assignment.confirmed_at
-                                  ? new Date(
-                                      assignment.confirmed_at
-                                    ).toLocaleString()
-                                  : "Your group has confirmed submission."}
+                                  ? new Date(assignment.confirmed_at).toLocaleString()
+                                  : "Submission recorded."}
                               </p>
                             </div>
                           </div>
-                        ) : (
+                        ) : assignment.submission_type === "individual" ||
+                          isGroupLeader ? (
                           <button
                             onClick={() =>
-                              handleConfirmSubmission(assignment.id)
+                              handleConfirmSubmission(assignment)
                             }
-                            disabled={confirmingId === assignment.id}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/20 bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-950/20 transition-all hover:-translate-y-0.5 hover:shadow-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={confirmingId !== null}
+                            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            <CheckCircle2 size={17} />
-
+                            {confirmingId === assignment.id ? (
+                              <Loader2 size={17} className="animate-spin" />
+                            ) : (
+                              <CheckCircle2 size={17} />
+                            )}
                             {confirmingId === assignment.id
-                              ? "Confirming..."
-                              : "Yes, I have submitted"}
+                              ? "Submitting..."
+                              : assignment.submission_type === "individual"
+                                ? "Confirm individual submission"
+                                : "Confirm group submission"}
                           </button>
+                        ) : groupDetails ? (
+                          <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-4 text-sm text-amber-300">
+                            <Clock3 size={17} className="mr-2 inline" />
+                            Waiting for your group leader to confirm submission.
+                          </div>
+                        ) : (
+                          <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-4 text-sm text-amber-300">
+                            <Clock3 size={17} className="mr-2 inline" />
+                            Join a group to submit this group assignment.
+                          </div>
                         )}
                       </div>
+
+                      {submissionFeedback[assignment.id] && (
+                        <p
+                          role={
+                            submissionFeedback[assignment.id].type === "error"
+                              ? "alert"
+                              : "status"
+                          }
+                          className={`mt-3 text-sm ${
+                            submissionFeedback[assignment.id].type === "error"
+                              ? "text-rose-300"
+                              : "text-emerald-300"
+                          }`}
+                        >
+                          {submissionFeedback[assignment.id].message}
+                        </p>
+                      )}
                     </article>
                   ))}
                 </div>
@@ -761,10 +972,8 @@ function StudentDashboard() {
                 © {new Date().getFullYear()} JoinEazy. All rights reserved.
               </p>
             </footer>
-          </div>
-        </main>
       </div>
-    </div>
+    </StudentShell>
   );
 }
 

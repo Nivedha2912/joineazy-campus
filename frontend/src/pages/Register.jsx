@@ -64,7 +64,8 @@ function Register() {
     setLoading(true);
 
     try {
-      const { confirmPassword, ...registrationData } = formData;
+      const registrationData = { ...formData };
+      delete registrationData.confirmPassword;
 
       await api.post("/auth/register", registrationData);
 
@@ -81,86 +82,46 @@ function Register() {
     }
   };
 
-  const inputStyle = {
-    display: "block",
-    width: "100%",
-    height: "52px",
-    padding: "12px 48px",
-    border: "1px solid rgba(255,255,255,0.15)",
-    borderRadius: "12px",
-    backgroundColor: "#0f172a",
-    color: "#ffffff",
-    WebkitTextFillColor: "#ffffff",
-    caretColor: "#ffffff",
-    fontSize: "14px",
-    fontFamily: "Inter, sans-serif",
-    opacity: 1,
-    outline: "none",
-    boxShadow: "none",
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "8px",
-    color: "#cbd5e1",
-    fontSize: "14px",
-    fontWeight: 500,
-  };
-
-  const iconStyle = {
-    position: "absolute",
-    left: "16px",
-    top: "50%",
-    transform: "translateY(-50%)",
-    color: "#94a3b8",
-    pointerEvents: "none",
-  };
-
-  const passwordToggleStyle = {
-    position: "absolute",
-    right: "15px",
-    top: "50%",
-    transform: "translateY(-50%)",
-    color: "#94a3b8",
-    cursor: "pointer",
-  };
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070b18] text-white lg:grid lg:grid-cols-2">
-
-      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d1b] px-4 py-10 text-white sm:px-6">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-indigo-600/20 blur-[140px]" />
+        <div className="absolute -right-40 top-1/4 h-[500px] w-[500px] rounded-full bg-violet-600/15 blur-[140px]" />
+        <div className="absolute -bottom-48 left-1/3 h-[450px] w-[450px] rounded-full bg-blue-600/15 blur-[140px]" />
+        <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.15)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.15)_1px,transparent_1px)] [background-size:55px_55px]" />
+      </div>
 
       {/* Left panel */}
-      <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-gradient-to-br from-[#0c1429] via-[#0b1122] to-[#080d1c] p-12 lg:flex">
+      <div className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/10 bg-[#10182b]/70 shadow-2xl shadow-black/40 backdrop-blur-2xl lg:grid-cols-2">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-700 via-[#302b78] to-[#171c48] p-10 lg:flex xl:p-14">
 
-        <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-indigo-500/10 blur-[100px]" />
+        <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-full border-[45px] border-white/[0.06]" />
+        <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-violet-300/10 blur-3xl" />
 
-        <div className="relative flex items-center gap-3">
-          <div className="rounded-2xl border border-indigo-400/30 bg-indigo-500/20 p-3 text-indigo-300">
-            <GraduationCap size={28} />
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 text-white shadow-lg backdrop-blur-xl">
+            <GraduationCap size={27} />
           </div>
           <div>
-            <h1 className="text-xl font-bold">
-              JoinEazy <span className="text-indigo-400">Campus</span>
+            <h1 className="text-2xl font-extrabold tracking-tight">
+              JoinEazy
             </h1>
-            <p className="text-xs text-slate-400">
-              Academic Management Platform
+            <p className="text-[10px] font-semibold tracking-[0.28em] text-indigo-200">
+              CAMPUS
             </p>
           </div>
         </div>
 
-        <div className="relative max-w-lg">
-          <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-xs font-semibold tracking-widest text-indigo-300">
+        <div className="relative z-10 my-12 max-w-lg">
+          <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-widest text-indigo-100">
             START YOUR CAMPUS JOURNEY
           </span>
 
-          <h2 className="mt-8 text-5xl font-bold leading-tight">
+          <h2 className="mt-8 text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
             Create your account.
-            <span className="block bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="block text-indigo-200">
               Join your team.
             </span>
-            Get things done.
           </h2>
 
           <p className="mt-6 max-w-md text-base leading-8 text-slate-400">
@@ -168,7 +129,7 @@ function Register() {
             access assignments and follow your project progress.
           </p>
 
-          <div className="mt-12 space-y-5">
+          <div className="mt-10 space-y-5">
             {[
               {
                 icon: Users,
@@ -191,16 +152,16 @@ function Register() {
               return (
                 <div
                   key={index}
-                  className="flex items-center gap-4 rounded-2xl border border-white/5 bg-white/[0.03] p-4 transition duration-300 hover:border-indigo-400/30 hover:bg-white/[0.06]"
+                  className="flex items-center gap-4"
                 >
-                  <div className="rounded-xl border border-indigo-400/20 bg-indigo-500/10 p-3 text-indigo-300">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-indigo-200">
                     <Icon size={21} />
                   </div>
                   <div>
                     <p className="font-semibold text-slate-100">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-xs text-indigo-100/60">
                       {item.description}
                     </p>
                   </div>
@@ -210,34 +171,45 @@ function Register() {
           </div>
         </div>
 
-        <p className="relative text-xs text-slate-600">
+        <p className="relative z-10 border-t border-white/15 pt-6 text-xs text-indigo-100/60">
           © JoinEazy Campus Management System
         </p>
       </section>
 
       {/* Registration form */}
-      <section className="relative flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
+      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:px-12 xl:px-16">
         <div className="w-full max-w-md">
 
-          <div className="mb-8 text-center lg:text-left">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/15 text-indigo-300 lg:hidden">
-              <GraduationCap size={30} />
+          <div className="mb-8">
+            <div className="mb-8 flex items-center gap-3 lg:hidden">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-600/25">
+                <GraduationCap size={26} />
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold text-white">JoinEazy</h1>
+                <p className="text-[10px] font-semibold tracking-[0.25em] text-indigo-300">
+                  CAMPUS
+                </p>
+              </div>
             </div>
 
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-400">
-              Get Started
+            <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-indigo-300">
+              <User size={23} />
+            </div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">
+              GET STARTED
             </p>
-            <h2 className="mt-3 text-3xl font-bold text-white">
+            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
               Create your account
             </h2>
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm leading-6 text-slate-400">
               Enter your student details to get started.
             </p>
           </div>
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-3xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-black/30 backdrop-blur-2xl sm:p-9"
+            className="space-y-5"
           >
             {error && (
               <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
@@ -255,10 +227,11 @@ function Register() {
 
             {/* Full name */}
             <div>
-              <label style={labelStyle}>Full Name</label>
-              <div className="relative">
-                <User size={19} style={iconStyle} />
+              <label htmlFor="name" className="mb-2 block text-sm font-semibold text-slate-300">Full Name</label>
+              <div className="group relative">
+                <User size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400" />
                 <input
+                  id="name"
                   type="text"
                   name="name"
                   value={formData.name}
@@ -266,17 +239,18 @@ function Register() {
                   placeholder="Enter your full name"
                   required
                   autoComplete="name"
-                  style={inputStyle}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
                 />
               </div>
             </div>
 
             {/* Email */}
             <div>
-              <label style={labelStyle}>Email Address</label>
-              <div className="relative">
-                <Mail size={19} style={iconStyle} />
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold text-slate-300">Email address</label>
+              <div className="group relative">
+                <Mail size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400" />
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -284,34 +258,36 @@ function Register() {
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
-                  style={inputStyle}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
                 />
               </div>
             </div>
 
             {/* Student ID */}
             <div>
-              <label style={labelStyle}>Student ID</label>
-              <div className="relative">
-                <Hash size={19} style={iconStyle} />
+              <label htmlFor="student_id" className="mb-2 block text-sm font-semibold text-slate-300">Student ID</label>
+              <div className="group relative">
+                <Hash size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400" />
                 <input
+                  id="student_id"
                   type="text"
                   name="student_id"
                   value={formData.student_id}
                   onChange={handleChange}
                   placeholder="Enter your student ID"
                   required
-                  style={inputStyle}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-3.5 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
                 />
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label style={labelStyle}>Password</label>
-              <div className="relative">
-                <Lock size={19} style={iconStyle} />
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-slate-300">Password</label>
+              <div className="group relative">
+                <Lock size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400" />
                 <input
+                  id="password"
                   type={showPassword ? "text" : "password"}
                   name="password"
                   value={formData.password}
@@ -320,25 +296,26 @@ function Register() {
                   minLength={6}
                   required
                   autoComplete="new-password"
-                  style={inputStyle}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-3.5 pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  style={passwordToggleStyle}
                   aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-indigo-300"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
               </div>
             </div>
 
             {/* Confirm password */}
             <div>
-              <label style={labelStyle}>Confirm Password</label>
-              <div className="relative">
-                <Lock size={19} style={iconStyle} />
+              <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-slate-300">Confirm Password</label>
+              <div className="group relative">
+                <Lock size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400" />
                 <input
+                  id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   name="confirmPassword"
                   value={formData.confirmPassword}
@@ -346,28 +323,22 @@ function Register() {
                   placeholder="Re-enter your password"
                   required
                   autoComplete="new-password"
-                  style={{
-                    ...inputStyle,
-                    borderColor:
-                      formData.confirmPassword &&
-                      formData.password !== formData.confirmPassword
-                        ? "rgba(248,113,113,0.7)"
-                        : "rgba(255,255,255,0.15)",
-                  }}
+                  className={`w-full rounded-xl border bg-white/[0.045] py-3.5 pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 focus:ring-4 ${
+                    formData.confirmPassword &&
+                    formData.password !== formData.confirmPassword
+                      ? "border-rose-400/70 focus:border-rose-400 focus:ring-rose-500/10"
+                      : "border-white/10 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-indigo-500/10"
+                  }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={passwordToggleStyle}
                   aria-label={
                     showConfirmPassword ? "Hide password" : "Show password"
                   }
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-indigo-300"
                 >
-                  {showConfirmPassword ? (
-                    <EyeOff size={18} />
-                  ) : (
-                    <Eye size={18} />
-                  )}
+                  {showConfirmPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
               </div>
 
@@ -389,17 +360,17 @@ function Register() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 font-semibold text-white shadow-lg shadow-indigo-900/30 transition duration-300 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="group mt-3 flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-5 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-900/30 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {loading ? "Creating Account..." : "Create Account"}
-              {!loading && <ArrowRight size={18} />}
+              {!loading && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
             </button>
 
             <p className="text-center text-sm text-slate-400">
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="font-semibold text-indigo-400 hover:text-cyan-300"
+                className="font-bold text-indigo-300 transition hover:text-white"
               >
                 Sign In
               </Link>
@@ -411,6 +382,7 @@ function Register() {
           </p>
         </div>
       </section>
+    </div>
     </div>
   );
 }

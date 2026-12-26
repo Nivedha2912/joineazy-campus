@@ -1,307 +1,362 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 import {
   GraduationCap,
   Mail,
   Lock,
-  ArrowRight,
-  BookOpen,
-  Users,
-  ShieldCheck,
   Eye,
   EyeOff,
+  ArrowRight,
+  Sparkles,
+  Users,
+  BookOpen,
+  ShieldCheck,
+  CheckCircle2,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import api from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
-
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
     setError("");
-    setLoading(true);
+
+    if (!email.trim() || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
 
     try {
-      const response = await api.post("/auth/login", formData);
+      setLoading(true);
+
+      const response = await api.post("/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
       const { token, user } = response.data;
+
+      if (!token || !user || !user.role) {
+        setError("Invalid server response. Please try again.");
+        return;
+      }
 
       login(user, token);
 
       if (user.role === "admin") {
         navigate("/admin-dashboard");
-      } else {
+      } else if (user.role === "professor") {
+        navigate("/professor-dashboard");
+      } else if (user.role === "student") {
         navigate("/student-dashboard");
+      } else {
+        setError("Your account has an unsupported role.");
       }
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Login failed. Please check your credentials."
+          "Unable to sign in. Please check your connection and try again."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const inputStyle = {
-    width: "100%",
-    height: "52px",
-    padding: "12px 48px",
-    border: "1px solid rgba(255,255,255,0.12)",
-    borderRadius: "12px",
-    backgroundColor: "#0f172a",
-    color: "#ffffff",
-    WebkitTextFillColor: "#ffffff",
-    caretColor: "#ffffff",
-    fontSize: "14px",
-    fontFamily: "Inter, sans-serif",
-    outline: "none",
-    opacity: 1,
-    colorScheme: "dark",
-  };
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: "9px",
-    color: "#cbd5e1",
-    fontSize: "14px",
-    fontWeight: 500,
-  };
-
-  const iconStyle = {
-    position: "absolute",
-    left: "16px",
-    top: "50%",
-    transform: "translateY(-50%)",
-    color: "#64748b",
-    pointerEvents: "none",
-  };
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070b18] text-white lg:grid lg:grid-cols-2">
-      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d1b] px-4 py-10 text-white sm:px-6">
 
-      {/* Left branding section */}
-      <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-gradient-to-br from-[#0c1429] via-[#0b1122] to-[#080d1c] p-12 lg:flex">
-        <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-indigo-500/10 blur-[100px]" />
+      {/* Background effects */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-indigo-600/20 blur-[140px]" />
+        <div className="absolute -right-40 top-1/4 h-[500px] w-[500px] rounded-full bg-violet-600/15 blur-[140px]" />
+        <div className="absolute -bottom-48 left-1/3 h-[450px] w-[450px] rounded-full bg-blue-600/15 blur-[140px]" />
 
-        <div className="relative flex items-center gap-3">
-          <div className="rounded-2xl border border-indigo-400/30 bg-indigo-500/20 p-3 text-indigo-300 shadow-lg shadow-indigo-500/10">
-            <GraduationCap size={28} />
+        <div className="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.15)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.15)_1px,transparent_1px)] [background-size:55px_55px]" />
+      </div>
+
+      {/* Main container */}
+      <div className="relative z-10 grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/10 bg-[#10182b]/70 shadow-2xl shadow-black/40 backdrop-blur-2xl lg:grid-cols-2">
+
+        {/* Left information panel */}
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-700 via-[#302b78] to-[#171c48] p-10 lg:flex xl:p-14">
+
+          <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-full border-[45px] border-white/[0.06]" />
+          <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-violet-300/10 blur-3xl" />
+
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/15 shadow-lg backdrop-blur-xl">
+              <GraduationCap size={27} />
+            </div>
+
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">
+                JoinEazy
+              </h1>
+              <p className="text-[10px] font-semibold tracking-[0.28em] text-indigo-200">
+                CAMPUS
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">
-              JoinEazy <span className="text-indigo-400">Campus</span>
-            </h1>
-            <p className="text-xs text-slate-400">
-              Academic Management Platform
+
+          <div className="relative z-10 my-12">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-indigo-100 backdrop-blur-md">
+              <Sparkles size={15} />
+              YOUR CAMPUS, CONNECTED
+            </div>
+
+            <h2 className="max-w-lg text-4xl font-extrabold leading-[1.15] tracking-tight xl:text-5xl">
+              Learn together.
+              <br />
+              <span className="text-indigo-200">
+                Achieve together.
+              </span>
+            </h2>
+
+            <p className="mt-6 max-w-md text-sm leading-7 text-indigo-100/75">
+              A smarter space for students, professors and administrators
+              to collaborate, manage academic work and track progress.
             </p>
-          </div>
-        </div>
 
-        <div className="relative max-w-lg">
-          <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-xs font-semibold tracking-widest text-indigo-300">
-            YOUR CAMPUS. ONE PLATFORM.
-          </span>
-
-          <h2 className="mt-8 text-5xl font-bold leading-tight tracking-tight">
-            Learn together.
-            <span className="block bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-              Build together.
-            </span>
-            Achieve together.
-          </h2>
-
-          <p className="mt-6 max-w-md text-base leading-8 text-slate-400">
-            Manage student groups, access assignments and track academic
-            progress in one organised workspace.
-          </p>
-
-          <div className="mt-12 space-y-5">
-            {[
-              {
-                icon: <Users size={21} />,
-                title: "Collaborate with groups",
-                description: "Work together on projects",
-              },
-              {
-                icon: <BookOpen size={21} />,
-                title: "Manage assignments",
-                description: "Keep tasks and deadlines organised",
-              },
-              {
-                icon: <ShieldCheck size={21} />,
-                title: "Secure access",
-                description: "Separate student and admin accounts",
-              },
-            ].map((feature) => (
-              <div
-                key={feature.title}
-                className="flex items-center gap-4 rounded-2xl border border-white/5 bg-white/[0.03] p-4 transition duration-300 hover:border-indigo-400/30 hover:bg-white/[0.06]"
-              >
-                <div className="rounded-xl border border-indigo-400/20 bg-indigo-500/10 p-3 text-indigo-300">
-                  {feature.icon}
+            <div className="mt-10 space-y-5">
+              <div className="flex items-center gap-4">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                  <Users size={20} className="text-indigo-200" />
                 </div>
                 <div>
-                  <p className="font-semibold text-slate-100">
-                    {feature.title}
+                  <p className="text-sm font-semibold text-white">
+                    Team collaboration
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {feature.description}
+                  <p className="mt-1 text-xs text-indigo-100/60">
+                    Work together with your project group.
                   </p>
                 </div>
               </div>
-            ))}
+
+              <div className="flex items-center gap-4">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                  <BookOpen size={20} className="text-indigo-200" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Academic management
+                  </p>
+                  <p className="mt-1 text-xs text-indigo-100/60">
+                    Keep courses and assignments organized.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                  <ShieldCheck size={20} className="text-indigo-200" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Role-based access
+                  </p>
+                  <p className="mt-1 text-xs text-indigo-100/60">
+                    Dedicated workspaces for every role.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <p className="relative text-xs text-slate-600">
-          © JoinEazy Campus Management System
-        </p>
-      </section>
+          <div className="relative z-10 border-t border-white/15 pt-6">
+            <p className="text-xs text-indigo-100/60">
+              One platform. Better campus collaboration.
+            </p>
+          </div>
+        </section>
 
-      {/* Right login section */}
-      <section className="relative flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center lg:text-left">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/15 text-indigo-300 shadow-lg shadow-indigo-500/10 lg:hidden">
-              <GraduationCap size={30} />
+        {/* Right login panel */}
+        <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:px-12 xl:px-16">
+
+          <div className="w-full max-w-md">
+
+            {/* Mobile brand */}
+            <div className="mb-10 flex items-center gap-3 lg:hidden">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-600/25">
+                <GraduationCap size={26} />
+              </div>
+
+              <div>
+                <h1 className="text-xl font-extrabold text-white">
+                  JoinEazy
+                </h1>
+                <p className="text-[10px] font-semibold tracking-[0.25em] text-indigo-300">
+                  CAMPUS
+                </p>
+              </div>
             </div>
 
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-400">
-              Welcome Back
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
-              Sign in to your account
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-400">
-              Enter your credentials to continue to your campus workspace.
-            </p>
-          </div>
+            <div className="mb-9">
+              <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-400/20 bg-indigo-500/10 text-indigo-300">
+                <Lock size={23} />
+              </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6 rounded-3xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-black/30 backdrop-blur-2xl sm:p-9"
-          >
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">
+                WELCOME BACK
+              </p>
+
+              <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Sign in to your account
+              </h2>
+
+              <p className="mt-3 text-sm leading-6 text-slate-400">
+                Enter your credentials to access your campus workspace.
+              </p>
+            </div>
+
+            {/* Error message */}
             {error && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
-                {error}
+              <div
+                role="alert"
+                className="mb-6 flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-300"
+              >
+                <span className="mt-0.5">!</span>
+                <p>{error}</p>
               </div>
             )}
 
-            {/* Email */}
-            <div>
-              <label style={labelStyle}>Email Address</label>
-              <div className="relative">
-                <Mail size={19} style={iconStyle} />
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="you@example.com"
-                  required
-                  autoComplete="email"
-                  style={inputStyle}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = "#818cf8";
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor =
-                      "rgba(255,255,255,0.12)";
-                  }}
-                />
-              </div>
-            </div>
+            {/* Login form */}
+            <form onSubmit={handleSubmit} className="space-y-5">
 
-            {/* Password visibility toggle */}
-            <div>
-              <label style={labelStyle}>Password</label>
-              <div className="relative">
-                <Lock size={19} style={iconStyle} />
-
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Enter your password"
-                  required
-                  autoComplete="current-password"
-                  style={inputStyle}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = "#818cf8";
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor =
-                      "rgba(255,255,255,0.12)";
-                  }}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-sm font-semibold text-slate-300"
                 >
-                  {showPassword ? (
-                    <Eye size={19} />
-                  ) : (
-                    <EyeOff size={19} />
-                  )}
-                </button>
+                  Email address
+                </label>
+
+                <div className="group relative">
+                  <Mail
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400"
+                  />
+
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-4 pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
+                  />
+                </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 font-semibold text-white shadow-lg shadow-indigo-900/30 transition duration-300 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Signing in..." : "Sign In"}
-              {!loading && <ArrowRight size={18} />}
-            </button>
+              {/* Password */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label
+                    htmlFor="password"
+                    className="text-sm font-semibold text-slate-300"
+                  >
+                    Password
+                  </label>
+                </div>
 
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-xs text-slate-500">NEW TO JOINEAZY?</span>
-              <div className="h-px flex-1 bg-white/10" />
-            </div>
+                <div className="group relative">
+                  <Lock
+                    size={19}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 transition group-focus-within:text-indigo-400"
+                  />
 
-            <p className="text-center text-sm text-slate-400">
-              Don't have an account?{" "}
-              <Link
-                to="/register"
-                className="font-semibold text-indigo-400 transition hover:text-cyan-300"
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.045] py-4 pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-white/20 focus:border-indigo-400/60 focus:bg-indigo-500/[0.06] focus:ring-4 focus:ring-indigo-500/10"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-indigo-300"
+                  >
+                    {showPassword ? (
+                      <Eye size={19} />
+                    ) : (
+                      <EyeOff size={19} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="group mt-3 flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-5 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-900/30 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
               >
-                Create an account
-              </Link>
-            </p>
-          </form>
+                {loading ? (
+                  <>
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Signing you in...
+                  </>
+                ) : (
+                  <>
+                    Sign in to JoinEazy
+                    <ArrowRight
+                      size={18}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </>
+                )}
+              </button>
+            </form>
 
-          <p className="mt-6 text-center text-xs text-slate-600">
-            Secure campus access · JoinEazy Campus
-          </p>
-        </div>
-      </section>
+            {/* Register */}
+            <div className="mt-8 text-center">
+              <p className="text-sm text-slate-500">
+                Don't have a student account?{" "}
+                <Link
+                  to="/register"
+                  className="font-bold text-indigo-300 transition hover:text-white"
+                >
+                  Create account
+                </Link>
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-10 border-t border-white/[0.07] pt-6 text-center">
+              <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                <CheckCircle2 size={13} className="text-emerald-400" />
+                Secure campus access
+              </div>
+
+              <p className="mt-3 text-[10px] text-slate-600">
+                © {new Date().getFullYear()} JoinEazy Campus. All rights reserved.
+              </p>
+            </div>
+
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

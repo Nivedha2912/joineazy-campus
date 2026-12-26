@@ -20,9 +20,12 @@ const register = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingUser = await pool.query(
-      "SELECT id FROM users WHERE email = $1 OR student_id = $2",
-      [email, student_id]
+      `SELECT id FROM users
+       WHERE LOWER(email) = $1 OR student_id = $2`,
+      [normalizedEmail, student_id.trim()]
     );
 
     if (existingUser.rows.length > 0) {
@@ -34,25 +37,89 @@ const register = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-      `INSERT INTO users (name, email, student_id, password_hash, role)
+      `INSERT INTO users
+       (name, email, student_id, password_hash, role)
        VALUES ($1, $2, $3, $4, 'student')
        RETURNING id, name, email, student_id, role`,
-      [name, email, student_id, passwordHash]
+      [
+        name.trim(),
+        normalizedEmail,
+        student_id.trim(),
+        passwordHash,
+      ]
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Registration successful",
       user: result.rows[0],
     });
   } catch (error) {
     console.error("Registration error:", error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Registration failed",
     });
   }
 };
 
-// Student and admin login
+// Admin creates professor accounts
+const createProfessor = async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        message: "Name, email and password are required",
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must contain at least 6 characters",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await pool.query(
+      `SELECT id FROM users WHERE LOWER(email) = $1`,
+      [normalizedEmail]
+    );
+
+    if (existingUser.rows.length > 0) {
+      return res.status(409).json({
+        message: "Email already exists",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const result = await pool.query(
+      `INSERT INTO users
+       (name, email, student_id, password_hash, role)
+       VALUES ($1, $2, NULL, $3, 'professor')
+       RETURNING id, name, email, role`,
+      [
+        name.trim(),
+        normalizedEmail,
+        passwordHash,
+      ]
+    );
+
+    return res.status(201).json({
+      message: "Professor account created successfully",
+      professor: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Create professor error:", error.message);
+
+    return res.status(500).json({
+      message: "Professor account creation failed",
+    });
+  }
+};
+
+// Login for students, admins and professors
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -63,9 +130,11 @@ const login = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     const result = await pool.query(
-      "SELECT * FROM users WHERE email = $1",
-      [email]
+      `SELECT * FROM users WHERE LOWER(email) = $1`,
+      [normalizedEmail]
     );
 
     if (result.rows.length === 0) {
@@ -96,7 +165,7 @@ const login = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.json({
+    return res.json({
       message: "Login successful",
       token,
       user: {
@@ -109,10 +178,15 @@ const login = async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error.message);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Login failed",
     });
   }
 };
 
-module.exports = { register, login };
+module.exports = {
+  register,
+  createProfessor,
+  login,
+};
