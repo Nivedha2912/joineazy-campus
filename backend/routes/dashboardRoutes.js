@@ -8,6 +8,7 @@ const {
   getProfessorDashboard,
   getGroupProgress,
 } = require("../controllers/dashboardController");
+
 const {
   getAdminStudents,
   getAdminStudentDetails,
@@ -44,6 +45,7 @@ router.get(
   getAdminDashboard
 );
 
+// Admin student monitoring
 router.get(
   "/admin/students",
   verifyToken,
@@ -58,6 +60,7 @@ router.get(
   getAdminStudentDetails
 );
 
+// Admin professor monitoring
 router.get(
   "/admin/professors",
   verifyToken,
@@ -72,6 +75,7 @@ router.get(
   getAdminProfessorDetails
 );
 
+// Admin assignment recipients
 router.get(
   "/admin/assignments/:assignmentId/recipients",
   verifyToken,
@@ -97,6 +101,14 @@ router.get(
 // Group progress (admin only)
 router.get(
   "/groups/progress",
+  verifyToken,
+  verifyAdmin,
+  getGroupProgress
+);
+
+// Compatibility route for frontend requests
+router.get(
+  "/group-progress",
   verifyToken,
   verifyAdmin,
   getGroupProgress
