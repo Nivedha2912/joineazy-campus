@@ -1,19 +1,15 @@
 
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import StudentShell from "../components/StudentShell";
 import {
-  GraduationCap,
-  LayoutDashboard,
   Users,
-  BookOpen,
-  LogOut,
   UserPlus,
   ShieldCheck,
   Mail,
   Hash,
-  ArrowLeft,
   UsersRound,
   Sparkles,
   CheckCircle2,
@@ -32,8 +28,7 @@ import {
 } from "lucide-react";
 
 function Groups() {
-  const { user, logout } = useAuth();
-  const location = useLocation();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [group, setGroup] = useState(null);
@@ -211,152 +206,33 @@ function Groups() {
     setNewGroupName("");
   };
 
-  const handleLogout = () => {
-    logout();
-    window.location.href = "/login";
-  };
-
   const isCreator =
     String(group?.created_by) === String(user?.id);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080d1c] text-white">
-        <div className="text-center">
-          <Loader2
-            className="mx-auto animate-spin text-indigo-400"
-            size={38}
-          />
-          <p className="mt-4 text-sm text-slate-400">
-            Loading your workspace...
-          </p>
+      <StudentShell pageTitle="My Groups">
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="text-center">
+            <Loader2
+              className="mx-auto animate-spin text-indigo-400"
+              size={34}
+            />
+            <p className="mt-4 text-sm text-slate-400">
+              Loading your group...
+            </p>
+          </div>
         </div>
-      </div>
+      </StudentShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#080d1c] text-white">
-
-      {/* Background effects */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-600/15 blur-[120px]" />
-        <div className="absolute right-0 top-1/3 h-96 w-96 rounded-full bg-violet-600/10 blur-[130px]" />
-        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-blue-600/10 blur-[120px]" />
-      </div>
-
-      <div className="relative flex min-h-screen">
-
-        {/* Sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/[0.08] bg-[#0b1120]/90 backdrop-blur-2xl lg:flex">
-
-          <div className="flex items-center gap-3 border-b border-white/[0.08] px-7 py-7">
-            <div className="rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 p-2.5 shadow-lg shadow-indigo-600/20">
-              <GraduationCap size={25} />
-            </div>
-
-            <div>
-              <h1 className="text-lg font-bold tracking-tight">
-                JoinEazy
-              </h1>
-              <p className="text-[10px] font-semibold tracking-[0.25em] text-slate-500">
-                CAMPUS PORTAL
-              </p>
-            </div>
-          </div>
-
-          <div className="px-5 py-8">
-            <p className="mb-4 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-              Workspace
-            </p>
-
-            <Link
-              to="/student-dashboard"
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all ${
-                location.pathname === "/student-dashboard"
-                  ? "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/20"
-                  : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-              }`}
-            >
-              <LayoutDashboard size={19} />
-              Dashboard
-            </Link>
-
-            <Link
-              to="/groups"
-              className="mt-2 flex items-center gap-3 rounded-xl bg-indigo-500/15 px-4 py-3 text-sm font-semibold text-indigo-300 ring-1 ring-indigo-500/20"
-            >
-              <Users size={19} />
-              My Group
-              <span className="ml-auto h-2 w-2 rounded-full bg-indigo-400" />
-            </Link>
-
-            <Link
-              to="/student-dashboard#assignments"
-              className={`mt-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all ${
-                location.hash === "#assignments"
-                  ? "bg-indigo-500/15 text-indigo-300"
-                  : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-              }`}
-            >
-              <BookOpen size={19} />
-              Assignments
-            </Link>
-          </div>
-
-          <div className="mt-auto border-t border-white/[0.08] p-5">
-            <div className="mb-4 flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 font-bold">
-                {user?.name?.charAt(0)?.toUpperCase() || "S"}
-              </div>
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {user?.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  Student Account
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-400 transition hover:bg-red-500/10"
-            >
-              <LogOut size={19} />
-              Logout
-            </button>
-          </div>
-        </aside>
-
-        {/* Main content */}
-        <main className="min-w-0 flex-1 lg:ml-72">
-
-          {/* Header */}
-          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.08] bg-[#080d1c]/80 px-5 py-5 backdrop-blur-xl sm:px-8">
-            <div>
-              <p className="text-xs text-slate-500">
-                Student Portal / Workspace
-              </p>
-              <h2 className="mt-1 text-lg font-bold">
-                Group Management
-              </h2>
-            </div>
-
-            <Link
-              to="/student-dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-indigo-400/40 hover:bg-indigo-500/10 hover:text-white"
-            >
-              <ArrowLeft size={16} />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
-          </header>
-
-          <div className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8 lg:px-10">
+    <StudentShell pageTitle="My Groups">
+      <div className="mx-auto max-w-6xl space-y-7">
 
             {/* Hero */}
-            <section className="relative overflow-hidden rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-indigo-600/25 via-[#171d3b] to-violet-600/20 p-7 shadow-2xl shadow-indigo-950/20 sm:p-10">
+            <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#182742] to-[#151b33] p-6 sm:p-8">
 
               <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full border border-white/[0.06]" />
               <div className="absolute -right-2 -top-8 h-48 w-48 rounded-full border border-white/[0.06]" />
@@ -459,7 +335,7 @@ function Groups() {
             ) : (
               <>
                 {/* Group overview */}
-                <section className="overflow-hidden rounded-3xl border border-white/[0.09] bg-white/[0.035] shadow-xl shadow-black/10 backdrop-blur-xl">
+                <section className="overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.035] shadow-xl shadow-black/10 backdrop-blur-xl">
 
                   <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-blue-500" />
 
@@ -550,15 +426,19 @@ function Groups() {
 
                     <p className="text-sm text-slate-400">
                       {isCreator
-                        ? "You are the creator and administrator of this group."
+                        ? "You created this group and are its leader."
                         : "You are a member of this group."}
                     </p>
 
-                    {isCreator && (
-                      <span className="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                        Group Admin
-                      </span>
-                    )}
+                    <span
+                      className={`rounded-full border px-3 py-1 text-[10px] font-bold tracking-wider ${
+                        isCreator
+                          ? "border-amber-300/25 bg-amber-300/10 text-amber-200"
+                          : "border-sky-300/20 bg-sky-300/10 text-sky-200"
+                      }`}
+                    >
+                      {isCreator ? "LEADER" : "MEMBER"}
+                    </span>
                   </div>
 
                   {/* Creator controls */}
@@ -630,12 +510,16 @@ function Groups() {
                                   {member.name}
                                 </h3>
 
-                                {creator && (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-300">
-                                    <Crown size={10} />
-                                    Creator
-                                  </span>
-                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] font-bold tracking-wider ${
+                                    creator
+                                      ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+                                      : "border-sky-400/20 bg-sky-400/10 text-sky-200"
+                                  }`}
+                                >
+                                  {creator && <Crown size={10} />}
+                                  {creator ? "LEADER" : "MEMBER"}
+                                </span>
                               </div>
 
                               <p className="mt-2 flex items-center gap-2 truncate text-xs text-slate-400">
@@ -812,11 +696,8 @@ function Groups() {
                 Built for better campus collaboration.
               </p>
             </footer>
-
-          </div>
-        </main>
       </div>
-    </div>
+    </StudentShell>
   );
 }
 

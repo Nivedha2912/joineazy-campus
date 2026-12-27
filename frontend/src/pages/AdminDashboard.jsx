@@ -1,57 +1,72 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import DashboardShell from "../components/DashboardShell";
+import AnimatedNumber from "../components/AnimatedNumber";
+import {
+  SubmissionProgressChart,
+  SubmissionTypeDonut,
+} from "../components/DashboardCharts";
+import AdminBreakdownChart from "../components/AdminBreakdownChart";
 import {
   GraduationCap,
-  LayoutDashboard,
   Users,
   BookOpen,
-  LogOut,
   ClipboardList,
   CheckCircle2,
   TrendingUp,
   ArrowUpRight,
   RefreshCw,
   Activity,
-  Menu,
-  X,
-  ChevronRight,
   Sparkles,
   Clock3,
   CalendarCheck,
 } from "lucide-react";
 
+function requestAdminDashboard() {
+  return Promise.all([
+    api.get("/dashboard/admin"),
+    api.get("/dashboard/groups/progress"),
+    api.get("/submissions/records"),
+    api.get("/assignments"),
+    api.get("/dashboard/admin/students"),
+    api.get("/dashboard/admin/professors"),
+  ]);
+}
+
 function AdminDashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [statistics, setStatistics] = useState(null);
-  const [groups, setGroups] = useState([]);
-  const [submissions, setSubmissions] = useState([]);
+  const [groups, setGroups] = useState(null);
+  const [submissions, setSubmissions] = useState(null);
+  const [assignments, setAssignments] = useState(null);
+  const [students, setStudents] = useState(null);
+  const [professors, setProfessors] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [mobileMenu, setMobileMenu] = useState(false);
 
   const loadDashboard = async () => {
     try {
-      setError("");
-
       const [
         dashboardResponse,
         progressResponse,
         submissionsResponse,
-      ] = await Promise.all([
-        api.get("/dashboard/admin"),
-        api.get("/dashboard/group-progress"),
-        api.get("/submissions/records"),
-      ]);
+        assignmentsResponse,
+        studentsResponse,
+        professorsResponse,
+      ] = await requestAdminDashboard();
 
       setStatistics(dashboardResponse.data.statistics);
       setGroups(progressResponse.data.groups || []);
       setSubmissions(submissionsResponse.data.submissions || []);
+      setAssignments(assignmentsResponse.data.assignments || []);
+      setStudents(studentsResponse.data.students || []);
+      setProfessors(professorsResponse.data.professors || []);
     } catch (err) {
+      console.error("Admin dashboard error:", err);
+
       setError(
         err.response?.data?.message ||
           "Failed to load admin dashboard."
@@ -62,13 +77,40 @@ function AdminDashboard() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    let active = true;
+    requestAdminDashboard()
+      .then(
+        ([
+          dashboardResponse,
+          progressResponse,
+          submissionsResponse,
+          assignmentsResponse,
+          studentsResponse,
+          professorsResponse,
+        ]) => {
+          if (!active) return;
+          setStatistics(dashboardResponse.data.statistics);
+          setGroups(progressResponse.data.groups || []);
+          setSubmissions(submissionsResponse.data.submissions || []);
+          setAssignments(assignmentsResponse.data.assignments || []);
+          setStudents(studentsResponse.data.students || []);
+          setProfessors(professorsResponse.data.professors || []);
+        }
+      )
+      .catch((err) => {
+        if (!active) return;
+        console.error("Admin dashboard error:", err);
+        setError(
+          err.response?.data?.message || "Failed to load admin dashboard."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
 
   const firstName = user?.name?.split(" ")[0] || "Admin";
 
@@ -94,41 +136,148 @@ function AdminDashboard() {
   const stats = [
     {
       title: "Total Students",
-      value: statistics?.totalStudents ?? 0,
+      value: statistics?.totalStudents ?? "—",
       icon: Users,
       color: "text-cyan-300",
       glow: "bg-cyan-400/15",
       description: "Registered accounts",
     },
     {
-      title: "Total Groups",
-      value: statistics?.totalGroups ?? 0,
+      title: "Professors",
+      value: statistics?.totalProfessors ?? "—",
       icon: GraduationCap,
+      color: "text-sky-300",
+      glow: "bg-sky-400/15",
+      description: "Registered faculty",
+    },
+    {
+      title: "Courses",
+      value: statistics?.totalCourses ?? "—",
+      icon: BookOpen,
+      color: "text-blue-300",
+      glow: "bg-blue-400/15",
+      description: "Academic courses",
+    },
+    {
+      title: "Total Groups",
+      value: statistics?.totalGroups ?? "—",
+      icon: Users,
       color: "text-violet-300",
       glow: "bg-violet-400/15",
       description: "Project teams",
     },
     {
       title: "Assignments",
-      value: statistics?.totalAssignments ?? 0,
+      value: statistics?.totalAssignments ?? "—",
       icon: ClipboardList,
       color: "text-amber-300",
       glow: "bg-amber-400/15",
       description: "Created assignments",
     },
     {
+      title: "Individual Assignments",
+      value: statistics?.totalIndividualAssignments ?? "—",
+      icon: ClipboardList,
+      color: "text-cyan-300",
+      glow: "bg-cyan-300/15",
+      description: "Individual student work",
+    },
+    {
+      title: "Group Assignments",
+      value: statistics?.totalGroupAssignments ?? "—",
+      icon: Users,
+      color: "text-violet-300",
+      glow: "bg-violet-300/15",
+      description: "Group work",
+    },
+    {
       title: "Submissions",
-      value: statistics?.totalSubmissions ?? 0,
+      value: statistics?.totalSubmissions ?? "—",
       icon: CheckCircle2,
       color: "text-emerald-300",
       glow: "bg-emerald-400/15",
-      description: "Confirmed submissions",
+      description: "Group and individual records",
+    },
+    {
+      title: "Completed Work",
+      value: statistics?.completedEligibleSubmissions ?? "—",
+      icon: CheckCircle2,
+      color: "text-emerald-300",
+      glow: "bg-emerald-400/15",
+      description: "Completed eligible submissions",
+    },
+    {
+      title: "Pending Work",
+      value: statistics?.pendingSubmissions ?? "—",
+      icon: Clock3,
+      color: "text-amber-300",
+      glow: "bg-amber-400/15",
+      description: "Eligible submission opportunities",
     },
   ];
+  const studentActivityData = students
+    ? [
+        {
+          name: "Submission recorded",
+          value: students.filter((student) => student.last_submission_at).length,
+          color: "#34d399",
+        },
+        {
+          name: "No submissions recorded",
+          value: students.filter((student) => !student.last_submission_at).length,
+          color: "#64748b",
+        },
+      ]
+    : [];
+  const professorProgressData = (professors || [])
+    .filter((professor) => professor.assignment_count > 0)
+    .map((professor) => ({
+      label: professor.name,
+      submitted: professor.completed_submission_count,
+      pending: professor.pending_submission_count,
+    }));
+  const courseActivity = assignments?.reduce((activity, assignment) => {
+    const eligibleCount = Number(assignment.eligible_count);
+    const submittedCount = Number(assignment.submitted_count);
+    if (
+      assignment.eligible_count == null ||
+      assignment.submitted_count == null ||
+      !Number.isFinite(eligibleCount) ||
+      !Number.isFinite(submittedCount)
+    ) {
+      return activity;
+    }
+    const key = assignment.course_id == null
+      ? "legacy"
+      : String(assignment.course_id);
+    if (!activity[key]) {
+      activity[key] = {
+        key,
+        label: assignment.course_name
+          ? `${assignment.course_code} · ${assignment.course_name}`
+          : "Legacy assignments without a course",
+        assignments: 0,
+        eligible: 0,
+        submitted: 0,
+      };
+    }
+    activity[key].assignments += 1;
+    activity[key].eligible += eligibleCount;
+    activity[key].submitted += submittedCount;
+    return activity;
+  }, {});
+  const courseActivityData = Object.values(courseActivity || {})
+    .filter((course) => course.eligible > 0)
+    .map((course) => ({
+      label: course.label,
+      submitted: course.submitted,
+      pending: Math.max(0, course.eligible - course.submitted),
+    }));
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#080d1b] text-white">
+      <DashboardShell role="admin" pageTitle="Dashboard">
+        <div className="flex min-h-[50vh] items-center justify-center text-white">
         <div className="text-center">
           <RefreshCw
             size={38}
@@ -138,164 +287,14 @@ function AdminDashboard() {
             Preparing your admin workspace...
           </p>
         </div>
-      </div>
+        </div>
+      </DashboardShell>
     );
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#080d1b] text-white">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-96 w-96 animate-pulse rounded-full bg-indigo-600/20 blur-[110px]" />
-        <div className="absolute right-0 top-1/4 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
-        <div className="absolute -bottom-40 left-1/3 h-96 w-96 rounded-full bg-violet-600/15 blur-[120px]" />
-      </div>
-
-      {/* Mobile header */}
-      <header className="relative z-30 flex items-center justify-between border-b border-white/10 bg-[#10182b]/80 px-5 py-4 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 p-2 text-white">
-            <GraduationCap size={22} />
-          </div>
-          <div>
-            <p className="font-bold">JoinEazy</p>
-            <p className="text-[10px] tracking-[3px] text-cyan-300">
-              ADMIN PORTAL
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setMobileMenu(!mobileMenu)}
-          aria-label="Toggle navigation"
-          className="rounded-xl border border-white/10 bg-white/5 p-2 transition hover:bg-white/10"
-        >
-          {mobileMenu ? <X size={21} /> : <Menu size={21} />}
-        </button>
-      </header>
-
-      <div className="relative z-10 flex min-h-screen">
-        {/* Sidebar */}
-        <aside
-          className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-[#10182b]/95 backdrop-blur-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-            mobileMenu ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div className="flex items-center gap-3 border-b border-white/10 px-7 py-7">
-            <div className="rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 p-3 shadow-lg shadow-indigo-500/20">
-              <GraduationCap size={25} />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">
-                JoinEazy
-              </h1>
-              <p className="text-[10px] font-semibold tracking-[3px] text-cyan-300">
-                CAMPUS ADMIN
-              </p>
-            </div>
-          </div>
-
-          <div className="px-5 py-8">
-            <p className="mb-4 px-3 text-[10px] font-bold uppercase tracking-[2px] text-slate-500">
-              Workspace
-            </p>
-
-            <a
-              href="#overview"
-              onClick={() => setMobileMenu(false)}
-              className="group flex items-center gap-3 rounded-xl border border-cyan-300/20 bg-gradient-to-r from-cyan-500/20 to-indigo-500/10 px-4 py-3.5 text-sm font-semibold text-cyan-200 shadow-lg shadow-cyan-950/20"
-            >
-              <LayoutDashboard size={19} />
-              Dashboard
-              <ChevronRight size={16} className="ml-auto" />
-            </a>
-
-            <Link
-              to="/admin-assignments"
-              onClick={() => setMobileMenu(false)}
-              className="mt-3 flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm text-slate-400 transition duration-200 hover:bg-white/5 hover:text-white"
-            >
-              <BookOpen size={19} />
-              Manage Assignments
-            </Link>
-
-            <a
-              href="#group-progress"
-              onClick={() => setMobileMenu(false)}
-              className="mt-3 flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm text-slate-400 transition duration-200 hover:bg-white/5 hover:text-white"
-            >
-              <Activity size={19} />
-              Group Progress
-            </a>
-
-            <a
-              href="#submission-records"
-              onClick={() => setMobileMenu(false)}
-              className="mt-3 flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm text-slate-400 transition duration-200 hover:bg-white/5 hover:text-white"
-            >
-              <CalendarCheck size={19} />
-              Submission Records
-            </a>
-          </div>
-
-          <div className="mt-auto p-5">
-            <div className="mb-5 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-600 text-lg font-bold">
-                  {user?.name?.charAt(0)?.toUpperCase() || "A"}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {user?.name || "Administrator"}
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    Administrator
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-rose-300 transition hover:bg-rose-500/10"
-            >
-              <LogOut size={19} />
-              Sign out
-            </button>
-          </div>
-        </aside>
-
-        {mobileMenu && (
-          <div
-            onClick={() => setMobileMenu(false)}
-            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
-          />
-        )}
-
-        {/* Main content */}
-        <main className="min-w-0 flex-1">
-          <header className="sticky top-0 z-20 hidden items-center justify-between border-b border-white/10 bg-[#080d1b]/75 px-8 py-5 backdrop-blur-2xl lg:flex">
-            <div>
-              <p className="text-xs text-slate-500">
-                JoinEazy / Administration
-              </p>
-              <h2 className="mt-1 text-lg font-semibold">
-                Campus Management
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="text-sm font-semibold">{user?.name}</p>
-                <p className="text-xs text-slate-500">Administrator</p>
-              </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-cyan-300/30 bg-cyan-400/10 font-bold text-cyan-200">
-                {user?.name?.charAt(0)?.toUpperCase() || "A"}
-              </div>
-            </div>
-          </header>
-
-          <div className="mx-auto max-w-7xl space-y-8 px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
+    <DashboardShell role="admin" pageTitle="Dashboard">
+      <div className="space-y-8">
             {/* Welcome section */}
             <section
               id="overview"
@@ -318,19 +317,10 @@ function AdminDashboard() {
                 </h2>
 
                 <p className="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-                  Manage campus assignments, monitor student groups and track
+                  Monitor courses, groups, assignments and platform-wide
                   submission progress from your central workspace.
                 </p>
 
-                <div className="mt-7">
-                  <Link
-                    to="/admin-assignments"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-5 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-900/30 transition duration-300 hover:-translate-y-1 hover:shadow-cyan-500/20"
-                  >
-                    Manage Assignments
-                    <ArrowUpRight size={17} />
-                  </Link>
-                </div>
               </div>
             </section>
 
@@ -340,6 +330,7 @@ function AdminDashboard() {
                 <span>{error}</span>
                 <button
                   onClick={() => {
+                    setError("");
                     setLoading(true);
                     loadDashboard();
                   }}
@@ -371,7 +362,7 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 {stats.map((stat, index) => {
                   const Icon = stat.icon;
 
@@ -379,7 +370,7 @@ function AdminDashboard() {
                     <div
                       key={stat.title}
                       style={{ animationDelay: `${index * 100}ms` }}
-                      className="group animate-[fadeUp_0.6s_ease_both] rounded-[22px] border border-white/10 bg-white/[0.045] p-6 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-2 hover:border-white/20 hover:bg-white/[0.08]"
+                      className="group rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-200 hover:border-white/20 hover:bg-white/[0.08]"
                     >
                       <div className="flex items-center justify-between">
                         <div className={`rounded-2xl p-3.5 ${stat.glow} ${stat.color}`}>
@@ -391,11 +382,11 @@ function AdminDashboard() {
                         />
                       </div>
 
-                      <p className="mt-6 text-sm font-medium text-slate-400">
+                      <p className="mt-5 text-sm font-medium text-slate-400">
                         {stat.title}
                       </p>
                       <h4 className="mt-1 text-4xl font-bold tracking-tight text-white">
-                        {stat.value}
+                        <AnimatedNumber value={stat.value} />
                       </h4>
                       <p className="mt-2 text-xs text-slate-500">
                         {stat.description}
@@ -404,6 +395,163 @@ function AdminDashboard() {
                   );
                 })}
               </div>
+            </section>
+
+            <section className="grid gap-5 xl:grid-cols-2">
+              <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 sm:p-6">
+                <h3 className="font-semibold text-white">Assignment Types</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Actual individual and group assignments in the platform
+                </p>
+                <AdminBreakdownChart
+                  label="Assignments by submission type"
+                  data={[
+                    {
+                      name: "Group assignments",
+                      value: Number(statistics?.totalGroupAssignments) || 0,
+                      color: "#a78bfa",
+                    },
+                    {
+                      name: "Individual assignments",
+                      value: Number(statistics?.totalIndividualAssignments) || 0,
+                      color: "#22d3ee",
+                    },
+                  ]}
+                  emptyMessage="No assignments are available to chart."
+                />
+              </article>
+
+              <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 sm:p-6">
+                <h3 className="font-semibold text-white">
+                  Recorded Submission Types
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Actual group acknowledgments and individual submission records
+                </p>
+                <SubmissionTypeDonut
+                  data={[
+                    {
+                      name: "Group",
+                      value: Number(statistics?.totalGroupSubmissions) || 0,
+                    },
+                    {
+                      name: "Individual",
+                      value: Number(statistics?.totalIndividualSubmissions) || 0,
+                    },
+                  ]}
+                />
+              </article>
+
+              <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 sm:p-6">
+                <h3 className="font-semibold text-white">Student Activity</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Students with an actual recorded submission versus no recorded submission
+                </p>
+                {students === null ? (
+                  <p className="mt-6 rounded-lg border border-dashed border-white/10 p-5 text-sm text-slate-400">
+                    Student activity data is unavailable.
+                  </p>
+                ) : (
+                  <AdminBreakdownChart
+                    label="Students by recorded submission activity"
+                    data={studentActivityData}
+                    emptyMessage="No student records are available to chart."
+                  />
+                )}
+              </article>
+            </section>
+
+            <section className="grid gap-5 xl:grid-cols-2">
+              <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 sm:p-6">
+                <h3 className="font-semibold text-white">Professor Performance</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Submitted and pending recipient work across professor-owned assignments
+                </p>
+                {professors === null ? (
+                  <p className="mt-6 rounded-lg border border-dashed border-white/10 p-5 text-sm text-slate-400">
+                    Professor progress data is unavailable.
+                  </p>
+                ) : (
+                  <SubmissionProgressChart
+                    data={professorProgressData}
+                    height={Math.max(220, professorProgressData.length * 52)}
+                    emptyMessage="No professor-owned assignments have eligible recipients."
+                  />
+                )}
+              </article>
+
+              <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-5 shadow-xl shadow-black/10 sm:p-6">
+                <h3 className="font-semibold text-white">Platform Submission Progress</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Completed and pending eligible assignment recipients
+                </p>
+                {statistics?.totalEligibleSubmissions == null ? (
+                  <p className="mt-6 rounded-lg border border-dashed border-white/10 p-5 text-sm text-slate-400">
+                    Submission progress data is unavailable.
+                  </p>
+                ) : statistics.totalEligibleSubmissions > 0 ? (
+                  <>
+                    <div className="mt-6 flex items-end justify-between gap-3">
+                      <p className="text-3xl font-bold text-white">
+                        {Math.round(
+                          (statistics.completedEligibleSubmissions /
+                            statistics.totalEligibleSubmissions) *
+                            100
+                        )}%
+                      </p>
+                      <p className="text-right text-xs text-slate-400">
+                        {statistics.completedEligibleSubmissions} of {statistics.totalEligibleSubmissions} eligible submissions
+                      </p>
+                    </div>
+                    <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (statistics.completedEligibleSubmissions /
+                                statistics.totalEligibleSubmissions) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-3 text-xs text-slate-500">
+                      {statistics.pendingSubmissions} eligible submissions pending
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-6 rounded-lg border border-dashed border-white/10 p-5 text-sm text-slate-400">
+                    No eligible assignment recipients are available to calculate progress.
+                  </p>
+                )}
+              </article>
+            </section>
+
+            <section className="rounded-[26px] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/10 backdrop-blur-2xl sm:p-8">
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-white">Course Assignment Activity</h3>
+                <p className="mt-2 text-sm text-slate-400">
+                  Platform assignments grouped by their actual course association.
+                </p>
+              </div>
+              {assignments === null ? (
+                <p className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-5 text-sm text-rose-200">
+                  Assignment activity is unavailable.
+                </p>
+              ) : Object.values(courseActivity || {}).length === 0 ? (
+                <p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-slate-400">
+                  No assignment activity is available to chart.
+                </p>
+              ) : (
+                <SubmissionProgressChart
+                  data={courseActivityData}
+                  height={Math.max(220, courseActivityData.length * 52)}
+                  emptyMessage="Assignments exist, but there are no eligible recipients to calculate progress."
+                />
+              )}
             </section>
 
             {/* Group progress */}
@@ -432,7 +580,11 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              {groups.length === 0 ? (
+              {groups === null ? (
+                <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-5 text-sm text-rose-200">
+                  Group progress is unavailable until dashboard data loads.
+                </div>
+              ) : groups.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center">
                   <Users size={38} className="mx-auto text-slate-600" />
                   <p className="mt-4 font-medium text-slate-300">
@@ -551,12 +703,11 @@ function AdminDashboard() {
                   </div>
 
                   <h3 className="mt-3 text-xl font-bold sm:text-2xl">
-                    Submission Confirmation Records
+                    Submission Records
                   </h3>
 
                   <p className="mt-2 text-sm text-slate-400">
-                    View which student confirmed each group's assignment
-                    submission and when it was confirmed.
+                    Group confirmations and individual student submissions recorded by the platform.
                   </p>
                 </div>
 
@@ -565,25 +716,31 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="mb-5 flex items-center gap-2 text-sm text-slate-400">
-                <ClipboardList size={16} />
-                <span>
-                  {submissions.length} confirmation
-                  {submissions.length === 1 ? "" : "s"} recorded
-                </span>
-              </div>
+              {submissions !== null && (
+                <div className="mb-5 flex items-center gap-2 text-sm text-slate-400">
+                  <ClipboardList size={16} />
+                  <span>
+                    {submissions.length} submission
+                    {submissions.length === 1 ? "" : "s"} recorded
+                  </span>
+                </div>
+              )}
 
-              {submissions.length === 0 ? (
+              {submissions === null ? (
+                <div className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-5 text-sm text-rose-200">
+                  Submission records are unavailable until dashboard data loads.
+                </div>
+              ) : submissions.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center">
                   <ClipboardList
                     size={38}
                     className="mx-auto text-slate-600"
                   />
                   <p className="mt-4 font-medium text-slate-300">
-                    No submission confirmations yet.
+                  No submissions recorded yet.
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Confirmed group submissions will appear here.
+                  Group and individual submission records will appear here.
                   </p>
                 </div>
               ) : (
@@ -591,31 +748,19 @@ function AdminDashboard() {
                   <table className="w-full min-w-[750px] text-left">
                     <thead className="bg-white/[0.06]">
                       <tr className="text-xs uppercase tracking-wider text-slate-400">
-                        <th className="px-5 py-4 font-semibold">
-                          Assignment
-                        </th>
-                        <th className="px-5 py-4 font-semibold">
-                          Group
-                        </th>
-                        <th className="px-5 py-4 font-semibold">
-                          Confirmed by
-                        </th>
-                        <th className="px-5 py-4 font-semibold">
-                          Student ID
-                        </th>
-                        <th className="px-5 py-4 font-semibold">
-                          Date and time
-                        </th>
-                        <th className="px-5 py-4 font-semibold">
-                          Status
-                        </th>
+                        <th className="px-5 py-4 font-semibold">Assignment</th>
+                        <th className="px-5 py-4 font-semibold">Group / Course</th>
+                        <th className="px-5 py-4 font-semibold">Student</th>
+                        <th className="px-5 py-4 font-semibold">Student ID</th>
+                        <th className="px-5 py-4 font-semibold">Submitted at</th>
+                        <th className="px-5 py-4 font-semibold">Type</th>
                       </tr>
                     </thead>
 
                     <tbody className="divide-y divide-white/10">
                       {submissions.map((submission) => (
                         <tr
-                          key={submission.submission_id}
+                          key={`${submission.submission_type}-${submission.submission_id}`}
                           className="transition hover:bg-white/[0.035]"
                         >
                           <td className="px-5 py-4">
@@ -626,10 +771,12 @@ function AdminDashboard() {
 
                           <td className="px-5 py-4">
                             <p className="font-medium text-slate-200">
-                              {submission.group_name}
+                              {submission.group_name || "Individual submission"}
                             </p>
                             <p className="mt-1 text-xs text-slate-500">
-                              Group #{submission.group_id}
+                              {submission.group_id
+                                ? `Group #${submission.group_id}`
+                                : submission.course_name || "Course unavailable"}
                             </p>
                           </td>
 
@@ -649,14 +796,14 @@ function AdminDashboard() {
                                 size={15}
                                 className="shrink-0 text-cyan-300"
                               />
-                              {formatDate(submission.confirmed_at)}
+                              {formatDate(submission.submitted_at)}
                             </div>
                           </td>
 
                           <td className="px-5 py-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold capitalize text-emerald-300">
                               <CheckCircle2 size={13} />
-                              Confirmed
+                              {submission.submission_type}
                             </span>
                           </td>
                         </tr>
@@ -667,69 +814,13 @@ function AdminDashboard() {
               )}
             </section>
 
-            {/* Quick actions */}
-            <section>
-              <p className="mb-4 text-xs font-bold uppercase tracking-[2px] text-slate-500">
-                Quick actions
-              </p>
-
-              <Link
-                to="/admin-assignments"
-                className="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.045] p-5 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-cyan-300/20 hover:bg-white/[0.08]"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-300">
-                    <BookOpen size={24} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold">Manage Assignments</h4>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Create and update assignments.
-                    </p>
-                  </div>
-                </div>
-
-                <ArrowUpRight
-                  size={20}
-                  className="text-slate-500 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-cyan-300"
-                />
-              </Link>
-            </section>
-
             <footer className="border-t border-white/10 py-7 text-center text-xs text-slate-500">
               © {new Date().getFullYear()} JoinEazy Campus
               <span className="mx-2 text-slate-700">•</span>
               Admin Portal
             </footer>
-          </div>
-        </main>
       </div>
-
-      <style>{`
-        @keyframes fadeUp {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        html {
-          scroll-behavior: smooth;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after {
-            animation-duration: 0.01ms !important;
-            transition-duration: 0.01ms !important;
-            scroll-behavior: auto !important;
-          }
-        }
-      `}</style>
-    </div>
+    </DashboardShell>
   );
 }
 

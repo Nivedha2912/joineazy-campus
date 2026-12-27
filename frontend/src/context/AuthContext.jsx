@@ -3,18 +3,21 @@ import { createContext, useContext, useState } from "react";
 
 const AuthContext = createContext(null);
 
-// Authentication provider
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      const savedUser = localStorage.getItem("user");
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      localStorage.removeItem("user");
+      return null;
+    }
   });
 
   const [token, setToken] = useState(() => {
     return localStorage.getItem("token") || null;
   });
 
-  // Save login details
   const login = (userData, accessToken) => {
     localStorage.setItem("user", JSON.stringify(userData));
     localStorage.setItem("token", accessToken);
@@ -23,7 +26,6 @@ export const AuthProvider = ({ children }) => {
     setToken(accessToken);
   };
 
-  // Clear login details
   const logout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
@@ -41,6 +43,8 @@ export const AuthProvider = ({ children }) => {
         logout,
         isAuthenticated: Boolean(token),
         isAdmin: user?.role === "admin",
+        isProfessor: user?.role === "professor",
+        isStudent: user?.role === "student",
       }}
     >
       {children}
@@ -48,7 +52,12 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Custom hook to access authentication
 export const useAuth = () => {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
+
+  return context;
 };

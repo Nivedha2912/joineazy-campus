@@ -27,3 +27,12 @@ coverage/
 Thumbs.db
 
 database/schema.sql
+# Local database backups and sensitive database exports
+database/local-backup.sql
+database/neon-schema.sql
+
+# Temporary debugging and password-reset scripts
+backend/check-professor.js
+backend/check-role.js
+backend/reset-professor-password.js
+backend/fix-role.sql
